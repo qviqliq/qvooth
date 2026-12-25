@@ -27,12 +27,12 @@ Battery levels of wireless devices are read by code from
 - Hide the pill if you do not need it.
 
 **Setup**
-- One single `exe`: name it `Smooth-Setup.exe` and a double click installs it. No administrator rights needed.
+- One single `exe`: name it `Smooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
 - Checking for updates is off by default, so that an update of the original does not replace this version.
 
 ## Install
 
-Download `Smooth-Setup.exe` from [Releases](https://github.com/qviqliq/smooth-ru/releases) and run it.
+Download `Smooth-Setup-<version>.exe` from [Releases](https://github.com/qviqliq/smooth-ru/releases) and run it.
 To remove it, use *Installed apps* in Windows settings. The file is not signed, so SmartScreen may warn you.
 
 ## Build
@@ -43,7 +43,7 @@ You need Rust (`stable-x86_64-pc-windows-msvc`) and the Visual Studio Build Tool
 cargo build --release
 ```
 
-The result is `target\release\smooth.exe`. Rename it to `Smooth-Setup.exe` to use it as an installer.
+The result is `target\release\smooth.exe`. Rename it to `Smooth-Setup-<version>.exe` to use it as an installer.
 
 ## Credits and license
 
