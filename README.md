@@ -1,37 +1,57 @@
 # Smooth RU
 
-Оболочка для Windows 11: вместо панели задач — плавающая панель из «островов». Это изменённая версия
-[Smooth](https://github.com/fursonek/smooth) с чтением заряда беспроводных устройств из
-[BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor).
+A slightly improved version of [Smooth](https://github.com/fursonek/smooth), a shell for Windows 11 that replaces
+the taskbar with a floating bar of glass islands. It is based on Smooth 0.4.1 and written entirely in Rust.
 
-## Что изменено (декабрь 2026)
+Battery levels of wireless devices are read by code from
+[BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor) 3.0, built into the same program.
 
-- русский язык интерфейса;
-- остров с зарядом мыши, гарнитуры, клавиатуры и геймпада;
-- кнопка «Свернуть все окна» в углу экрана;
-- свои острова (до четырёх): приложения и значки из «В фоне» переносятся перетаскиванием, переставляются и сворачиваются;
-- порядок островов меняется в настройках, «пилюлю» можно спрятать;
-- всё в одном `exe`, который сам себя устанавливает;
-- проверка обновлений по умолчанию выключена.
+## What is different from the original
 
-## Установка
+**Language**
+- Russian interface, including dates, plural forms and units. It is picked automatically on a Russian Windows.
 
-Скачайте `Smooth-Setup.exe` из раздела Releases и запустите. Права администратора не нужны.
-Удалить можно через «Установленные приложения».
+**Device batteries**
+- A new island shows the battery of your wireless mouse, headset, keyboard or controller.
+- Click it for a list with a level bar for each device.
 
-## Сборка
+**Your own islands (up to four)**
+- Move apps from the bar to a separate island through the right-click menu.
+- Drag icons from "In the background" (the tray) straight onto your island.
+- Reorder icons by dragging them, move them between islands, or drag them off to remove them.
+- Fold an island into a single button and unfold it again.
 
-Нужны Rust (`stable-x86_64-pc-windows-msvc`) и инструменты сборки Visual Studio.
+**The bar**
+- A "Minimize all windows" button in the corner of the screen, like in Windows.
+- Change the order of islands with arrow buttons in the settings.
+- Hide the pill if you do not need it.
+
+**Setup**
+- One single `exe`: name it `Smooth-Setup.exe` and a double click installs it. No administrator rights needed.
+- Checking for updates is off by default, so that an update of the original does not replace this version.
+
+## Install
+
+Download `Smooth-Setup.exe` from [Releases](https://github.com/qviqliq/smooth-ru/releases) and run it.
+To remove it, use *Installed apps* in Windows settings. The file is not signed, so SmartScreen may warn you.
+
+## Build
+
+You need Rust (`stable-x86_64-pc-windows-msvc`) and the Visual Studio Build Tools.
 
 ```powershell
 cargo build --release
 ```
 
-Готовый файл: `target\release\smooth.exe`. Чтобы он работал как установщик, переименуйте его в `Smooth-Setup.exe`.
+The result is `target\release\smooth.exe`. Rename it to `Smooth-Setup.exe` to use it as an installer.
 
-## Авторы и лицензия
+## Credits and license
 
-Весь основной код написан авторами Smooth и BatteryHub (и krisgfx9, автором оригинального BatteryHub).
-Изменения сделаны с помощью Claude (Anthropic). Лицензия — GPL-3.0, см. [LICENSE](LICENSE),
-[batteryhub/LICENSE](batteryhub/LICENSE) и [batteryhub/THIRD-PARTY-NOTICES.md](batteryhub/THIRD-PARTY-NOTICES.md).
-Описания оригинальных проектов: [README.upstream.md](README.upstream.md), [batteryhub/README.md](batteryhub/README.md).
+Almost all of the code was written by the authors of [Smooth](https://github.com/fursonek/smooth) and
+[BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor), which is itself a rewrite of the
+original BatteryHub by krisgfx9. The changes listed above were made in December 2026 with the help of
+Claude (Anthropic).
+
+Licensed under GPL-3.0: see [LICENSE](LICENSE), [batteryhub/LICENSE](batteryhub/LICENSE) and
+[third-party notices](batteryhub/THIRD-PARTY-NOTICES.md). The descriptions of the original projects are in
+[README.upstream.md](README.upstream.md) and [batteryhub/README.md](batteryhub/README.md).
