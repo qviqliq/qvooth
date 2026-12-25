@@ -2,8 +2,8 @@
 
 **A slightly improved version of [fursonek/smooth](https://github.com/fursonek/smooth): Russian UI, wireless device battery levels, custom draggable islands, a minimize-all button and a single-exe installer. Written in Rust.**
 
-A slightly improved version of [Smooth](https://github.com/fursonek/smooth), a shell for Windows 11 that replaces
-the taskbar with a floating bar of glass islands. It is based on Smooth 0.4.1 and written entirely in Rust.
+The original [Smooth](https://github.com/fursonek/smooth) is a shell for Windows 11 that replaces
+the taskbar with a floating bar of glass islands. This version is based on Smooth 0.4.1.
 
 Battery levels of wireless devices are read by code from
 [BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor) 3.0, built into the same program.
