@@ -406,6 +406,8 @@ pub struct State {
     pub low_told: Vec<String>,
     /// The screens, in their order.
     pub screen_ids: Vec<isize>,
+    /// When each program was last in front: its notifications from before are no longer news.
+    pub seen: HashMap<String, i64>,
     pub update: Update,
     pub wallpaper: Option<Rc<Bitmap>>,
     pub wallpapers: Vec<String>,
@@ -471,6 +473,7 @@ impl State {
             traffic: Default::default(),
             top: vec![],
             notes: vec![],
+            seen: Default::default(),
             notes_denied: false,
             toast: None,
             code: None,
@@ -623,6 +626,16 @@ impl State {
         } else {
             waiting
         }
+    }
+    /// How much is waiting in a program, for the number on its button.
+    pub fn waiting(&self, id: &str) -> u32 {
+        let said = self.task(id).into_iter().flat_map(|t| &t.windows).filter_map(|h| self.wins.iter().find(|w| w.hwnd == *h)).map(|w| smooth_core::tasks::title_count(id, &w.title)).max().unwrap_or(0);
+        if self.owner.get(&self.active).is_some_and(|a| a == id) {
+            return said;
+        }
+        let since = self.seen.get(id).copied().unwrap_or(0);
+        let told = self.notes.iter().filter(|n| n.at > since && n.aumid.eq_ignore_ascii_case(id)).count() as u32;
+        said.max(told)
     }
     /// Does a program want the user?
     pub fn alert(&self, t: &Task) -> bool {

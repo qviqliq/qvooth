@@ -29,6 +29,7 @@ Battery levels of wireless devices are read by code from
 - Give each island a name and a sign of its own.
 - Drop shortcuts and programs from the desktop onto an island.
 - With several screens, choose which screen each island is on.
+- Unread messages show as a red number on the app's icon (Telegram, Discord and others).
 
 **Battery and background icons**
 - A notice when a mouse or headset runs low (10, 20 or 30 %).

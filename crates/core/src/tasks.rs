@@ -3,6 +3,20 @@
 /// The app that is also the desktop.
 pub const EXPLORER: &str = "Microsoft.Windows.Explorer";
 
+/// Programs that write how much is unread at the start of their window's title, as `(3) Name`.
+const COUNTING: [&str; 6] = ["telegram", "ayugram", "discord", "whatsapp", "slack", "vkteams"];
+
+/// How much such a program says is unread; 0 for the others.
+pub fn title_count(id: &str, title: &str) -> u32 {
+    let id = id.to_lowercase();
+    if !COUNTING.iter().any(|m| id.contains(m)) {
+        return 0;
+    }
+    let title = title.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{200e}');
+    let Some((n, _)) = title.strip_prefix('(').and_then(|t| t.split_once(')')) else { return 0 };
+    n.trim_end_matches('+').parse().unwrap_or(0)
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Task {
     pub id: String,
@@ -166,5 +180,18 @@ mod tests {
         assert_eq!(match_app("", r"C:\L\Discord\app-1.0\Tool.exe", &apps), None);
         assert_eq!(match_app("Unknown", r"C:\L\tool.exe", &apps), None);
         assert_eq!(match_app("", "", &[("a", "")]), None);
+    }
+}
+
+#[cfg(test)]
+mod counts {
+    use super::title_count;
+    #[test]
+    fn a_messenger_says_how_much_is_unread() {
+        let tg = "TelegramMessengerLLP.TelegramDesktop_x!Telegram";
+        assert_eq!(title_count(tg, "(2) \u{200e}Friends (113315)"), 2);
+        assert_eq!(title_count("com.squirrel.Discord.Discord", "(99+) Discord | #general"), 99);
+        assert_eq!(title_count(tg, "Friends (7)"), 0);
+        assert_eq!(title_count(r"C:\Windows\notepad.exe", "(1) report.txt - Notepad"), 0);
     }
 }

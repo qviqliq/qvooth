@@ -90,6 +90,12 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.cfg.bar.groups[1] = vec!["Microsoft.WindowsTerminal_8wekyb3d8bbwe!App".into(), "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".into()];
             st.cfg.bar.marks = [5, 4, 0, 0];
             st.cfg.bar.names[0] = "Web".into();
+            if name == "islands" {
+                if let Some(w) = st.wins.iter().find(|w| w.hwnd == 61).cloned() {
+                    let id = w.aumid.clone();
+                    st.notes = (0..3).map(|n| smooth_platform::notify::Note { id: n, app: String::new(), aumid: id.clone(), title: "a".into(), body: String::new(), at: 1, face: None }).collect();
+                }
+            }
             if name == "islands-moved" {
                 st.cfg.bar.groups[0].rotate_right(1);
             }

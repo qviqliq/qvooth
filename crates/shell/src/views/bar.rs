@@ -488,6 +488,9 @@ fn group(f: &mut Flow, st: &State, i: Island) {
             if ids.iter().any(|id| st.task(id).is_some_and(|t| !t.windows.is_empty())) {
                 ui.p.fill(rect(r.cx() - 2.0, r.bottom() - 6.0, 4.0, 3.4), 1.7, c.faint);
             }
+            if ids.iter().any(|id| ui.st.waiting(id) > 0) {
+                ui.p.circle(r.cx() + 10.0, r.cy() - 9.0, 3.5, smooth_core::color::rgb(0xE5484D));
+            }
         });
         f.gap(5.0);
         return;
@@ -527,7 +530,9 @@ fn group(f: &mut Flow, st: &State, i: Island) {
             s.alt = Act::Open(What::Menu(Menu::App(id.clone())));
             s.tip = Some(name.clone());
             s.drag = Some(id.clone());
-            ui.picture(&IconRef::App(id.clone()), rect(r.cx() - ICON / 2.0, r.cy() - ICON / 2.0 - 1.0, ICON, ICON));
+            let icon = rect(r.cx() - ICON / 2.0, r.cy() - ICON / 2.0 - 1.0, ICON, ICON);
+            ui.picture(&IconRef::App(id.clone()), icon);
+            count(ui, id, icon);
             if open {
                 let on = task.is_some_and(|t| t.windows.contains(&st.active));
                 let w = if on { 16.0 } else { 4.0 };
@@ -551,6 +556,19 @@ fn group(f: &mut Flow, st: &State, i: Island) {
         });
     }
     f.gap(5.0);
+}
+
+/// The number over the top right of an icon, if the program has something waiting.
+fn count(ui: &mut Ui, id: &str, icon: Rect) {
+    let n = ui.st.waiting(id);
+    if n > 0 {
+        let w = match n {
+            ..=9 => 14.0,
+            10..=99 => 18.0,
+            _ => 23.0,
+        };
+        ui.out.sprites.push(Sprite { key: format!("count:{id}"), r: rect(icon.right() + 6.0 - w, icon.y - 4.0, w, 14.0), draw: Drawn::Count(n), magnify: false });
+    }
 }
 
 fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
@@ -582,6 +600,7 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 None => Drawn::Letter(name),
             };
             ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon, draw, magnify: true });
+            count(ui, &t.id, icon);
             if !t.windows.is_empty() {
                 let w = if on {
                     16.0

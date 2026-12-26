@@ -809,6 +809,11 @@ impl App {
             self.st.active = h;
             self.st.attention.remove(&h);
             self.dirty |= topic::APPS;
+            // What the one left and the one come to had to say has been seen.
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs() as i64);
+            for id in [Some(self.used.0.clone()), self.st.owner.get(&h).cloned()].into_iter().flatten().filter(|id| !id.is_empty()) {
+                self.st.seen.insert(id, now);
+            }
         }
         self.used.0 = self.st.owner.get(&h).cloned().unwrap_or_default();
     }
@@ -1579,7 +1584,8 @@ impl App {
                 }
             }
         }
-        self.dirty |= topic::NOTES;
+        // The numbers on the app buttons are counted from these.
+        self.dirty |= topic::NOTES | topic::APPS;
     }
     pub fn quiet(&self) -> bool {
         self.st.cfg.alerts.do_not_disturb || self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none())
