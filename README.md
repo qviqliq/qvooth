@@ -28,7 +28,7 @@ Battery levels of wireless devices are read by code from
 
 **Setup**
 - One single `exe`: name it `Smooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
-- Checking for updates is off by default, so that an update of the original does not replace this version.
+- Updates come from this repository: the app looks for a new release, installs it with one click and keeps your settings and islands.
 
 ## Install
 

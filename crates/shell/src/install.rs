@@ -33,16 +33,64 @@ fn wrong(m: impl std::fmt::Display) -> Error {
 
 pub fn autostart() -> bool {
     let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, APP).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
-    !off && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some()
+    (!off && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some()) || schtasks(&["/query", "/tn", APP])
 }
 pub fn set_autostart(on: bool) -> Done {
+    start_with_windows(on, &exe())
+}
+
+/// A task at sign-in runs before the programs of the `Run` key, so their tray icons find us there.
+/// The key is what is left where a task cannot be made.
+fn start_with_windows(on: bool, file: &Path) -> Done {
     util::reg_delete(HKEY_CURRENT_USER, APPROVED, APP);
-    if on {
-        util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", exe().display()))
-    } else {
-        util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
-        Ok(())
+    util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
+    if !on {
+        if schtasks(&["/query", "/tn", APP]) && !schtasks(&["/delete", "/tn", APP, "/f"]) {
+            return Err(wrong(tr("That did not work")));
+        }
+        return Ok(());
     }
+    if register(file) {
+        return Ok(());
+    }
+    util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", file.display()))
+}
+
+fn schtasks(args: &[&str]) -> bool {
+    let tool = folder("SystemRoot", r"System32\schtasks.exe");
+    Command::new(tool).args(args).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+fn register(file: &Path) -> bool {
+    let var = |v| std::env::var(v).unwrap_or_default();
+    let xml = task_xml(&format!("{}\\{}", var("USERDOMAIN"), var("USERNAME")), &file.to_string_lossy());
+    let at = std::env::temp_dir().join(format!("smooth-task-{}.xml", std::process::id()));
+    // The tool reads UTF-16.
+    let bytes: Vec<u8> = std::iter::once(0xFEFF).chain(xml.encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    let done = std::fs::write(&at, bytes).is_ok() && schtasks(&["/create", "/tn", APP, "/xml", &at.to_string_lossy(), "/f"]);
+    let _ = std::fs::remove_file(at);
+    done
+}
+
+/// The defaults of a task would stop it on battery or after three days, and run it below normal.
+fn task_xml(user: &str, file: &str) -> String {
+    let safe = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let (user, file) = (safe(user), safe(file));
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers><LogonTrigger><UserId>{user}</UserId></LogonTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>4</Priority>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>{file}</Command></Exec></Actions>
+</Task>"#
+    )
 }
 
 fn folder(var: &str, rest: &str) -> PathBuf {
@@ -101,8 +149,8 @@ pub fn install() -> Done {
     }
     if from != to {
         // From now on Windows starts the installed copy, not the downloaded one.
-        if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() {
-            util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{path}\""))?;
+        if autostart() {
+            start_with_windows(true, &to)?;
         }
         Command::new(&to).spawn().map_err(wrong)?;
     }
@@ -281,4 +329,14 @@ pub fn claude_line() {
         out += &format!(" · {} {:.0}%{left}", if w.length < 86400 { "5h" } else { "7d" }, ai.shown(w.used / 100.0) * 100.0);
     }
     println!("{out}");
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_task_names_who_and_what() {
+        let x = super::task_xml("PC\\me", r"C:\A & B\smooth.exe");
+        assert!(x.contains(r"<Command>C:\A &amp; B\smooth.exe</Command>"));
+        assert_eq!(x.matches(r"<UserId>PC\me</UserId>").count(), 2);
+    }
 }
