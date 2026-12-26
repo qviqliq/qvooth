@@ -2,6 +2,7 @@
 use crate::Post;
 use windows::core::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::System::Diagnostics::ToolHelp::*;
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::*;
 
@@ -31,6 +32,28 @@ fn children(path: &str) -> Vec<String> {
         out
     }
 }
+/// The file names of the programs that are running, in small letters.
+fn running() -> Vec<String> {
+    let mut out = vec![];
+    unsafe {
+        let Ok(s) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let mut p = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(s, &mut p).is_ok();
+        while more {
+            out.push(crate::util::text(&p.szExeFile).to_lowercase());
+            more = Process32NextW(s, &mut p).is_ok();
+        }
+        let _ = CloseHandle(s);
+    }
+    out
+}
+
+/// Windows leaves a program that crashed, or was cut off by a shutdown, as still using the device.
+fn still_there(path: &str, running: &[String]) -> bool {
+    let name = path.rsplit('\\').next().unwrap_or(path).to_lowercase();
+    running.contains(&name)
+}
+
 fn using(what: &str) -> Vec<String> {
     let base = format!("{STORE}\\{what}");
     let active = |p: &str| {
@@ -39,7 +62,11 @@ fn using(what: &str) -> Vec<String> {
     };
     let mut out: Vec<String> = children(&base).into_iter().filter(|c| c != "NonPackaged" && active(&format!("{base}\\{c}"))).collect();
     let desktop = format!("{base}\\NonPackaged");
-    out.extend(children(&desktop).into_iter().filter(|c| active(&format!("{desktop}\\{c}"))).map(|c| c.replace('#', "\\")));
+    let found: Vec<String> = children(&desktop).into_iter().filter(|c| active(&format!("{desktop}\\{c}"))).map(|c| c.replace('#', "\\")).collect();
+    if !found.is_empty() {
+        let running = running();
+        out.extend(found.into_iter().filter(|p| still_there(p, &running)));
+    }
     // Windows' own parts are not worth an alert.
     out.retain(|p| !p.to_lowercase().contains("\\windows\\system32\\"));
     out
@@ -54,18 +81,34 @@ pub fn watch(post: Post<InUse>) {
         }
         let Ok(e) = CreateEventW(None, false, false, None) else { return };
         let mut last = InUse::default();
+        let mut asked = false;
         loop {
-            if RegNotifyChangeKeyValue(k, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, Some(e), true).is_err() {
+            if !asked && RegNotifyChangeKeyValue(k, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, Some(e), true).is_err() {
                 return;
             }
+            asked = true;
             let now = InUse { microphone: using("microphone"), camera: using("webcam") };
             if now != last {
                 last = now.clone();
                 post(now);
             }
-            if WaitForSingleObject(e, INFINITE) != WAIT_OBJECT_0 {
-                return;
+            // A program that dies says nothing, so while one is listed look again now and then.
+            let wait = if last == InUse::default() { INFINITE } else { 5000 };
+            match WaitForSingleObject(e, wait) {
+                WAIT_OBJECT_0 => asked = false,
+                WAIT_TIMEOUT => {}
+                _ => return,
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_program_that_is_gone_uses_nothing() {
+        let running = vec!["discord.exe".to_string()];
+        assert!(super::still_there(r"C:\Apps\Discord.exe", &running));
+        assert!(!super::still_there(r"U:\games\dota2.exe", &running));
+    }
 }
