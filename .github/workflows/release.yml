@@ -1,0 +1,38 @@
+# A tag like v1.3.0 builds the program and publishes it as a release, which the program then offers
+# as an update. The tag has to match the version in Cargo.toml.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, Cargo.toml says $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $file = "Smooth-Setup-$env:VERSION.exe"
+          Copy-Item target\release\smooth.exe $file
+          gh release create $env:GITHUB_REF_NAME $file --title "Smooth RU $env:VERSION" --generate-notes

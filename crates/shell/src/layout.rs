@@ -16,7 +16,9 @@ pub const STRIP: f32 = bar::PILL_H + MARGIN * 2.0 - 4.0;
 /// Places in units of the interface, on a screen of `w`×`h` such units. Fills in `ctx.apps`.
 /// `grown`: an island that has turned into a panel of that size; the others make room for it.
 pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f32, f32))>) -> Vec<(Island, Rect)> {
-    let order = &st.cfg.bar.order;
+    let number = st.screen_ids.iter().position(|m| *m == ctx.monitor).map_or(0, |n| n + 1);
+    let order: Vec<Island> = st.cfg.bar.order.iter().copied().filter(|i| st.cfg.bar.on_screen(*i, number, st.screen_ids.len()) || grown.is_some_and(|g| g.0 == *i)).collect();
+    let order = &order;
     // "Minimize all" is not in the row: it sits in the corner of the screen, as in Windows.
     let corner = order.contains(&Island::Desktop);
     let mid = order.iter().position(|i| *i == Island::Pill).unwrap_or(0);

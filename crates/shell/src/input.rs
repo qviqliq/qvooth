@@ -590,7 +590,8 @@ impl App {
         if self.st.cfg.bar.folded[g] {
             return None;
         }
-        let left = self.screens[n].island(island)?.x + 5.0;
+        let mark = if self.st.cfg.bar.marks[g] > 0 { crate::views::bar::MARK_W } else { 0.0 };
+        let left = self.screens[n].island(island)?.x + 5.0 + mark;
         let shown = self.st.cfg.bar.groups[g].iter().filter(|k| !k.starts_with("bg:") || self.st.tray_at(k).is_some());
         shown.clone().nth(((x - left) / crate::views::bar::SLOT).max(0.0) as usize).or_else(|| shown.clone().last()).cloned()
     }
@@ -607,7 +608,7 @@ impl App {
         let name = match over.filter(|g| !self.st.cfg.bar.groups[*g].contains(&key)) {
             Some(g) => {
                 let island = [Island::Group1, Island::Group2, Island::Group3, Island::Group4][g];
-                tr("Add to {}").replace("{}", crate::views::settings::island_name(island))
+                tr("Add to {}").replace("{}", &crate::views::settings::island_title(&self.st, island))
             }
             None => self.st.entry_name(&key),
         };
@@ -1162,6 +1163,7 @@ impl App {
             Some((x, y)) => {
                 self.at_the_edge(n);
                 let (x, y) = self.screens[n].point(x, y);
+                self.drag_at = Some((n, x, y));
                 let on_pill = matches!(self.screens[n].hit(&self.st, x, y), Some((Slot::Bar(Island::Pill), _)));
                 if on_pill && self.shown.panel.is_none() && self.st.cfg.home.stash {
                     (self.st.tab, self.st.day) = (Tab::Stash, self.st.today());
@@ -1176,6 +1178,15 @@ impl App {
     }
     pub fn dropped(&mut self, _h: isize, files: Vec<String>, text: Option<String>) {
         use smooth_core::stash::StashKind;
+        // Programs and shortcuts let go over an island of one's own go onto it.
+        let starts = |f: &String| [".lnk", ".exe", ".url"].iter().any(|e| f.to_lowercase().ends_with(e));
+        let over = self.drag_at.take().and_then(|(n, x, y)| Some((n, self.group_at(n, x, y)?, x)));
+        if let Some((n, g, x)) = over.filter(|_| !files.is_empty() && files.iter().all(starts)) {
+            let target = self.entry_at(n, g, x);
+            self.set(|c| files.iter().for_each(|f| c.bar.place(g, f, target.as_deref())));
+            self.windows();
+            return;
+        }
         if !files.is_empty() {
             self.keep(StashKind::Files(files));
         } else if let Some(t) = text.filter(|t| !t.trim().is_empty()) {

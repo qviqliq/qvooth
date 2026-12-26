@@ -153,6 +153,8 @@ pub struct App {
     /// When T3 Code last wrote something.
     agents_at: Option<(u64, std::time::SystemTime)>,
     // The pointer and the keyboard.
+    /// Where something from outside is being dragged: screen and point.
+    pub drag_at: Option<(usize, f32, f32)>,
     pub hover: Option<(isize, Slot, Option<Place>)>,
     /// Where it is, on which input window.
     pub pointer: Option<(isize, f32, f32)>,
@@ -264,6 +266,7 @@ impl App {
             grab: crate::input::Grab::None,
             focus_tray: false,
             focus: None,
+            drag_at: None,
             soft: false,
             before: 0,
             passing: None,
@@ -603,10 +606,11 @@ impl App {
             }
             Tick::Devices => {
                 let open = matches!(self.panel(), Some(What::Widget(Island::Devices)));
-                if open || self.st.cfg.bar.order.contains(&Island::Devices) {
+                let shown = self.st.cfg.bar.order.contains(&Island::Devices);
+                if open || shown || self.st.cfg.alerts.low_battery > 0 {
                     jobs::devices(&self.link);
                 }
-                self.after(Tick::Devices, if open { 15_000 } else { 60_000 });
+                self.after(Tick::Devices, if open { 15_000 } else if shown { 60_000 } else { 300_000 });
             }
             Tick::Agents if self.st.cfg.alerts.agents != Agents::Off => {
                 let now = smooth_platform::agents::root().and_then(|r| smooth_platform::agents::stamp(&r));
@@ -960,8 +964,13 @@ impl App {
                 self.dirty |= topic::GITHUB;
             }
             Msg::Devices(list) => {
+                let low = list.as_deref().map_or(vec![], |l| smooth_core::devices::newly_low(l, st.cfg.alerts.low_battery, &mut st.low_told));
                 st.devices = Some(list);
                 self.dirty |= topic::DEVICES;
+                for (name, percent) in low {
+                    let body = tr("Battery low: {}").replace("{}", &format!("{percent}%"));
+                    self.toast(notify::Note { id: 0, app: tr("Device batteries").into(), aumid: "smooth.battery".into(), title: name, body, at: util::now(), face: None });
+                }
             }
             Msg::Limits(accounts, found) => {
                 if st.accounts != accounts || st.found != found {
@@ -1078,13 +1087,16 @@ impl App {
     }
     fn build(&mut self) -> Result<()> {
         self.screens.clear();
-        for m in self.monitors() {
+        let all = self.monitors();
+        self.st.screen_ids = all.iter().map(|m| m.id).collect();
+        for m in all {
             self.screens.push(Overlay::new(&self.gfx, &self.st, &m)?);
         }
         for s in &self.screens {
             crate::drop::accept(s.input);
         }
         self.st.monitor = self.screens.first().map_or(0, |s| s.m.id);
+        self.st.screen_ids = self.screens.iter().map(|s| s.m.id).collect();
         let px = if self.screens.iter().any(|s| s.scale > 1.55) { 96 } else { 64 };
         if crate::icons::SIZE.swap(px, Relaxed) != px {
             self.st.icons.borrow_mut().retain(|k, _| k.starts_with("tray:"));
@@ -1151,7 +1163,7 @@ impl App {
             self.after(Tick::Cover, 500);
             // Better before there is a tray host of ours in between, but not at any price.
             taskbar::finish(Duration::from_millis(300));
-            tray::start(self.link.post(Msg::Tray));
+            tray::start(self.link.post(Msg::Tray), file("tray.bin"));
         } else if on {
             tray::stop();
             taskbar::give_back(Duration::ZERO);
@@ -1488,6 +1500,9 @@ impl App {
                 let c = &self.st.cfg;
                 for (f, t) in [(Field::Name, &c.general.name), (Field::Font, &c.look.font), (Field::Github, &c.feeds.github)] {
                     self.st.drafts.insert(f, TextBox::new(t));
+                }
+                for (g, t) in c.bar.names.iter().enumerate() {
+                    self.st.drafts.insert(Field::Island(g as u8), TextBox::new(t));
                 }
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();

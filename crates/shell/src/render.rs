@@ -84,6 +84,20 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "islands" | "islands-moved" | "islands-folded" | "islands-shut" => {
+            st.cfg.bar.order = vec![Island::Status, Island::Pill, Island::Apps, Island::Devices, Island::Group1, Island::Group2, Island::Desktop];
+            st.cfg.bar.groups[0] = vec!["MSEdge".into(), "Notes".into(), "Microsoft.Paint_8wekyb3d8bbwe!App".into()];
+            st.cfg.bar.groups[1] = vec!["Microsoft.WindowsTerminal_8wekyb3d8bbwe!App".into(), "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".into()];
+            st.cfg.bar.marks = [5, 4, 0, 0];
+            st.cfg.bar.names[0] = "Web".into();
+            if name == "islands-moved" {
+                st.cfg.bar.groups[0].rotate_right(1);
+            }
+            st.cfg.bar.folded = [name == "islands-folded" || name == "islands-shut", name == "islands-shut", false, false];
+            let device = |name: &str, kind: &str, percent| smooth_core::devices::Device { name: name.into(), kind: kind.into(), percent, connected: true, ..Default::default() };
+            st.devices = Some(Some(vec![device("Mouse", "mouse", 63), device("Headset", "headset", 18)]));
+            return Some(vec![]);
+        }
         "home" => What::Home,
         "month" => {
             st.month = true;

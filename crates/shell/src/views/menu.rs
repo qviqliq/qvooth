@@ -157,13 +157,13 @@ fn groups(st: &State, id: &str) -> Vec<Option<Item>> {
     let mut v = vec![None];
     let mut free = None;
     for (g, island) in [Island::Group1, Island::Group2, Island::Group3, Island::Group4].into_iter().enumerate() {
-        let name = super::settings::island_name(island);
+        let name = super::settings::island_title(st, island);
         if !st.cfg.bar.order.contains(&island) {
             free = free.or(Some(g));
         } else if st.cfg.bar.groups[g].iter().any(|x| x == id) {
-            v.push(item(g, g::CLOSE, tr("Remove from {}").replace("{}", name)));
+            v.push(item(g, g::CLOSE, tr("Remove from {}").replace("{}", &name)));
         } else {
-            v.push(item(g, g::ADD, tr("Add to {}").replace("{}", name)));
+            v.push(item(g, g::ADD, tr("Add to {}").replace("{}", &name)));
         }
     }
     if let Some(g) = free {

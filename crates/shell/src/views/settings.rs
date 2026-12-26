@@ -125,6 +125,21 @@ impl List<'_, '_, '_> {
             }
         }
     }
+    /// The sign of an island, one of a row or none.
+    fn marks(&mut self, g: usize, now: u8) {
+        let w = 34.0 * (MARKS.len() + 1) as f32;
+        let Some(q) = self.row(tr("Sign of the island"), "", w) else { return };
+        for n in 0..=MARKS.len() {
+            let r = rect(q.right() - w + 34.0 * n as f32, q.cy() - 16.0, 32.0, 32.0);
+            if n == now as usize {
+                self.ui.p.fill(r, 10.0, self.ui.c.track);
+            }
+            let label = if n == 0 { tr("No sign").to_string() } else { format!("{} {n}", tr("Sign of the island")) };
+            let act = Act::Set(Rc::new(move |c: &mut Config| c.bar.marks[g] = n as u8));
+            let glyph = if n == 0 { g::CLOSE } else { MARKS[n - 1] };
+            self.ui.icon_button(r, glyph, &label, act).role = Role::Radio(n == now as usize);
+        }
+    }
     fn toggle(&mut self, title: &str, sub: &str, on: bool, f: fn(&mut Config)) {
         self.switch(title, sub, on, Act::Set(Rc::new(f)));
     }
@@ -174,6 +189,15 @@ macro_rules! picks {
     ($cur:expr, $a:ident . $b:ident; $($label:expr => $val:expr),+ $(,)?) => {
         &[$(($label, $cur == $val, Rc::new(|c: &mut Config| c.$a.$b = $val) as Change)),+]
     };
+}
+
+/// The signs an island of one's own can carry.
+pub const MARKS: [char; 8] = [g::APPS, g::GAMEPAD, g::HOME, g::CODE, g::GLOBE, g::FOLDER, g::BOLT, g::HEADPHONES];
+
+/// What the user calls an island, or else what it is.
+pub fn island_title(st: &State, i: Island) -> String {
+    let own = i.group().map(|g| st.cfg.bar.names[g].trim()).filter(|n| !n.is_empty());
+    own.map_or_else(|| island_name(i).to_string(), str::to_string)
 }
 
 pub fn island_name(i: Island) -> &'static str {
@@ -256,18 +280,20 @@ fn rows(l: &mut List, p: Page) {
             l.note(tr("Drag islands along the bar to arrange them."));
             for i in Island::ALL.iter().copied().filter(|i| !i.fixed()) {
                 let on = cfg.bar.order.contains(&i);
-                l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
+                l.switch(&island_title(st, i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
             }
             l.section(tr("Order of islands"));
             let row: Vec<_> = cfg.bar.order.iter().copied().filter(|i| *i != Island::Desktop).collect();
             for (at, i) in row.iter().copied().enumerate() {
-                l.order(island_name(i), i, at > 0, at + 1 < row.len());
+                l.order(&island_title(st, i), i, at > 0, at + 1 < row.len());
             }
             for (g, island) in [Island::Group1, Island::Group2, Island::Group3, Island::Group4].into_iter().enumerate() {
                 if !cfg.bar.order.contains(&island) {
                     continue;
                 }
-                l.section(island_name(island));
+                l.section(&island_title(st, island));
+                l.field(tr("Name of the island"), "", Field::Island(g as u8), island_name(island));
+                l.marks(g, cfg.bar.marks[g]);
                 l.note(tr("Apps of the quick access bar. What is switched on moves to this island."));
                 let mut ids = st.pins().to_vec();
                 ids.extend(cfg.bar.groups[g].iter().filter(|x| !st.pins().contains(x)).cloned());
@@ -275,6 +301,20 @@ fn rows(l: &mut List, p: Page) {
                     let on = cfg.bar.groups[g].contains(&id);
                     let k = id.clone();
                     l.switch(&st.entry_name(&id), "", on, Act::Set(Rc::new(move |c| c.bar.toggle_group(g, &k))));
+                }
+            }
+            if cfg.bar.all_screens {
+                l.section(tr("Islands by screen"));
+                let screens = st.screen_ids.len();
+                if screens < 2 {
+                    l.note(tr("There is one screen now. With a second one each island can have its own place."));
+                } else {
+                    for i in cfg.bar.order.iter().copied() {
+                        let now = cfg.bar.screen(i);
+                        let labels: Vec<String> = (0..=screens.min(4)).map(|n| if n == 0 { tr("All").to_string() } else { n.to_string() }).collect();
+                        let items: Vec<Pick> = labels.iter().enumerate().map(|(n, s)| (s.as_str(), now == n as u8, Rc::new(move |c: &mut Config| c.bar.set_screen(i, n as u8)) as Change)).collect();
+                        l.pick(&island_title(st, i), "", &items);
+                    }
                 }
             }
             l.section(tr("Apps"));
@@ -315,6 +355,7 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Do not disturb"), tr("New ones wait quietly in the home panel"), cfg.alerts.do_not_disturb, |c| c.alerts.do_not_disturb ^= true);
             l.toggle(tr("Show in the pill"), "", cfg.alerts.in_pill, |c| c.alerts.in_pill ^= true);
             l.pick(tr("For how long"), "", picks!(cfg.alerts.seconds, alerts.seconds; "4 s" => 4, "6 s" => 6, "10 s" => 10, "20 s" => 20));
+            l.pick(tr("Low battery of devices"), tr("Says once when a mouse or a headset runs low"), picks!(cfg.alerts.low_battery, alerts.low_battery; tr("Off") => 0, "10%" => 10, "20%" => 20, "30%" => 30));
             l.toggle(tr("Offer login codes"), tr("A code from a message is one click from the clipboard"), cfg.alerts.codes, |c| c.alerts.codes ^= true);
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
             l.section("T3 Code");

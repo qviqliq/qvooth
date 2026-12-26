@@ -188,6 +188,12 @@ pub struct Bar {
     pub pill: bool,
     /// Which of those islands are folded into one button.
     pub folded: [bool; 4],
+    /// Names of one's own for those islands; empty: the plain one.
+    pub names: [String; 4],
+    /// A sign in front of each: 0 none, else its place among the signs, from one.
+    pub marks: [u8; 4],
+    /// The screen an island is on, from one. An island that is not here is on all of them.
+    pub screen_of: Vec<(Island, u8)>,
     /// App ids on the islands of one's own.
     pub groups: [Vec<String>; 4],
 }
@@ -195,6 +201,21 @@ impl Bar {
     /// Whether an app sits on an island that is on the bar, and so not among the other apps.
     pub fn grouped(&self, id: &str) -> bool {
         self.order.iter().filter_map(|i| i.group()).any(|g| self.groups[g].iter().any(|x| x == id))
+    }
+    /// Which screen that island is on: 0 all.
+    pub fn screen(&self, i: Island) -> u8 {
+        self.screen_of.iter().find(|s| s.0 == i).map_or(0, |s| s.1)
+    }
+    pub fn set_screen(&mut self, i: Island, n: u8) {
+        self.screen_of.retain(|s| s.0 != i);
+        if n > 0 {
+            self.screen_of.push((i, n));
+        }
+    }
+    /// Whether the island is on screen `n` of `of`. A screen that is gone hides nothing.
+    pub fn on_screen(&self, i: Island, n: usize, of: usize) -> bool {
+        let s = self.screen(i) as usize;
+        !self.all_screens || n == 0 || s == 0 || s > of || s == n
     }
     /// Puts an app on that island, or takes it off; it is never on two.
     pub fn toggle_group(&mut self, g: usize, id: &str) {
@@ -269,6 +290,8 @@ pub struct Alerts {
     /// Screenshots wait in the pill for a moment, to be dragged somewhere.
     pub shots: bool,
     pub muted: Vec<String>,
+    /// Say when a wireless device has this much left or less; 0 never.
+    pub low_battery: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -353,6 +376,9 @@ impl Default for Bar {
             groups: Default::default(),
             pill: true,
             folded: Default::default(),
+            names: Default::default(),
+            marks: Default::default(),
+            screen_of: vec![],
         }
     }
 }
@@ -373,7 +399,7 @@ impl Default for SearchCfg {
 }
 impl Default for Alerts {
     fn default() -> Self {
-        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![] }
+        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![], low_battery: 20 }
     }
 }
 impl Default for Games {
@@ -507,6 +533,16 @@ mod tests {
         assert_eq!(c.bar.order[0], first);
         c.bar.shift(first, 1);
         assert_eq!(c.bar.order[1], first);
+    }
+    #[test]
+    fn islands_on_screens() {
+        let mut b = Bar { all_screens: true, ..Default::default() };
+        b.set_screen(Island::Group1, 2);
+        assert!(b.on_screen(Island::Group1, 2, 2) && !b.on_screen(Island::Group1, 1, 2));
+        assert!(b.on_screen(Island::Group1, 1, 1), "the second screen was unplugged");
+        assert!(b.on_screen(Island::Group2, 1, 2));
+        b.set_screen(Island::Group1, 0);
+        assert!(b.screen_of.is_empty());
     }
     #[test]
     fn entries_change_places() {

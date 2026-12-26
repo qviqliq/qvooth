@@ -144,9 +144,87 @@ fn apply(list: &mut Vec<Icon>, r: &Request, image: impl Fn(isize) -> Option<Pixe
     }
 }
 
+/// Icons written to a file, so that they are still here after this program was started again.
+/// Programs send theirs once, and not all of them send again when asked.
+mod kept {
+    use super::{Icon, Pixels};
+
+    const MAGIC: &[u8; 4] = b"TRY1";
+
+    pub fn pack(icons: &[(Icon, u32)]) -> Vec<u8> {
+        let mut b = MAGIC.to_vec();
+        let put = |b: &mut Vec<u8>, x: &[u8]| {
+            b.extend((x.len() as u32).to_le_bytes());
+            b.extend(x);
+        };
+        b.extend((icons.len() as u32).to_le_bytes());
+        for (i, pid) in icons {
+            b.extend((i.hwnd as i64).to_le_bytes());
+            for v in [*pid, i.uid, i.callback, i.version, i.hidden as u32] {
+                b.extend(v.to_le_bytes());
+            }
+            b.extend(i.guid.to_le_bytes());
+            put(&mut b, i.tip.as_bytes());
+            let (w, h, px) = i.image.as_ref().map_or((0, 0, &[][..]), |p| (p.w, p.h, &p.bgra[..]));
+            b.extend((w as u32).to_le_bytes());
+            b.extend((h as u32).to_le_bytes());
+            put(&mut b, px);
+        }
+        b
+    }
+
+    /// What of it can be read; nothing from a file that is not one of ours.
+    pub fn unpack(mut b: &[u8]) -> Vec<(Icon, u32)> {
+        fn take<'a>(b: &mut &'a [u8], n: usize) -> Option<&'a [u8]> {
+            let (a, rest) = b.split_at_checked(n)?;
+            *b = rest;
+            Some(a)
+        }
+        fn word(b: &mut &[u8]) -> Option<u32> {
+            Some(u32::from_le_bytes(take(b, 4)?.try_into().ok()?))
+        }
+        fn one(b: &mut &[u8]) -> Option<(Icon, u32)> {
+            let hwnd = i64::from_le_bytes(take(b, 8)?.try_into().ok()?) as isize;
+            let (pid, uid, callback, version, hidden) = (word(b)?, word(b)?, word(b)?, word(b)?, word(b)? != 0);
+            let guid = u128::from_le_bytes(take(b, 16)?.try_into().ok()?);
+            let n = word(b)? as usize;
+            let tip = String::from_utf8_lossy(take(b, n)?).into_owned();
+            let (w, h, n) = (word(b)?, word(b)?, word(b)? as usize);
+            let bgra = take(b, n)?.to_vec();
+            let whole = w > 0 && w <= 512 && h > 0 && h <= 512 && bgra.len() == w as usize * h as usize * 4;
+            let image = whole.then(|| std::sync::Arc::new(Pixels { w: w as _, h: h as _, bgra }));
+            Some((Icon { hwnd, uid, guid, tip, image, hidden, callback, version }, pid))
+        }
+        if take(&mut b, 4) != Some(MAGIC) {
+            return vec![];
+        }
+        let Some(n) = word(&mut b) else { return vec![] };
+        (0..n.min(200)).map_while(|_| one(&mut b)).collect()
+    }
+}
+
+/// Those whose window is still there and still belongs to the same program.
+fn recall(file: &std::path::Path) -> Vec<Icon> {
+    let kept = std::fs::read(file).map(|b| kept::unpack(&b)).unwrap_or_default();
+    kept.into_iter().filter(|(i, pid)| unsafe { IsWindow(Some(hwnd(i.hwnd))).as_bool() } && owner_pid(i) == *pid).map(|k| k.0).collect()
+}
+fn keep(host: &mut Host) {
+    if !std::mem::take(&mut host.changed) {
+        return;
+    }
+    let list: Vec<_> = host.icons.iter().map(|i| (i.clone(), owner_pid(i))).collect();
+    let part = host.file.with_extension("part");
+    if std::fs::write(&part, kept::pack(&list)).is_ok() {
+        let _ = std::fs::rename(&part, &host.file);
+    }
+}
+
 struct Host {
     icons: Vec<Icon>,
     post: Post<Event>,
+    file: std::path::PathBuf,
+    /// Not yet written to the file.
+    changed: bool,
 }
 thread_local!(static HOST: RefCell<Option<Host>> = const { RefCell::new(None) });
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -184,6 +262,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                         Some(changed) => {
                             ok = LRESULT(1);
                             if changed {
+                                host.changed = true;
                                 events.push((host.post.clone(), Event::Icons(host.icons.clone())));
                             }
                         }
@@ -207,6 +286,8 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                     let host = host.as_mut()?;
                     let n = host.icons.len();
                     host.icons.retain(|i| IsWindow(Some(hwnd(i.hwnd))).as_bool());
+                    host.changed |= n != host.icons.len();
+                    keep(host);
                     (n != host.icons.len()).then(|| (host.post.clone(), host.icons.clone()))
                 });
                 if let Some((p, i)) = dead {
@@ -219,6 +300,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 LRESULT(0)
             }
             WM_DESTROY => {
+                HOST.with_borrow_mut(|host| host.as_mut().map(keep));
                 PostQuitMessage(0);
                 LRESULT(0)
             }
@@ -230,7 +312,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
 }
 
 /// Start collecting icons. Programs are asked to send theirs again.
-pub fn start(post: Post<Event>) {
+pub fn start(post: Post<Event>, file: std::path::PathBuf) {
     if WINDOW.load(Relaxed) != 0 {
         return;
     }
@@ -238,7 +320,11 @@ pub fn start(post: Post<Event>) {
         let Ok(hi) = GetModuleHandleW(None) else { return };
         let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: hi.into(), lpszClassName: w!("Shell_TrayWnd"), ..Default::default() };
         RegisterClassW(&wc);
-        HOST.set(Some(Host { icons: vec![], post }));
+        let icons = recall(&file);
+        if !icons.is_empty() {
+            post(Event::Icons(icons.clone()));
+        }
+        HOST.set(Some(Host { icons, post, file, changed: false }));
         let Ok(h) = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("Shell_TrayWnd"), None, WS_POPUP, 0, 0, 0, 0, None, None, Some(hi.into()), None) else { return };
         // Programs look for the notification area inside.
         let _ = CreateWindowExW(Default::default(), w!("Static"), None, WS_CHILD, 0, 0, 0, 0, Some(h), None, Some(hi.into()), None);
@@ -375,6 +461,15 @@ mod tests {
         assert_eq!(go(&mut l, named(ADD, 67296, NIS_HIDDEN.0)), Some(true));
         assert_eq!(go(&mut l, named(MODIFY, 0, 0)), Some(true), "it comes out of hiding");
         assert_eq!((l.len(), l[0].hwnd, l[0].hidden), (1, 67296, false));
+    }
+    #[test]
+    fn icons_survive_the_file() {
+        let image = Some(std::sync::Arc::new(Pixels { w: 1, h: 1, bgra: vec![1, 2, 3, 4] }));
+        let i = Icon { hwnd: -256, uid: 7, guid: 9, tip: "Zażółć".into(), image, hidden: true, callback: 1234, version: 4 };
+        let b = kept::pack(&[(i.clone(), 42)]);
+        assert_eq!(kept::unpack(&b), [(i, 42)]);
+        assert!(kept::unpack(&b[..b.len() - 1]).is_empty());
+        assert!(kept::unpack(b"boom").is_empty());
     }
     #[test]
     fn rubbish_is_refused() {

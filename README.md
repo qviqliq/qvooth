@@ -6,6 +6,12 @@ the taskbar with a floating bar of glass islands. It is based on Smooth 0.4.1 an
 Battery levels of wireless devices are read by code from
 [BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor) 3.0, built into the same program.
 
+![Islands: reorder icons and fold an island](docs/ru/islands.gif)
+
+| Quick settings | Settings | Home panel |
+|---|---|---|
+| ![Quick settings](docs/ru/quick.png) | ![Settings](docs/ru/settings.png) | ![Home panel](docs/ru/home.png) |
+
 ## What is different from the original
 
 **Language**
@@ -20,6 +26,14 @@ Battery levels of wireless devices are read by code from
 - Drag icons from "In the background" (the tray) straight onto your island.
 - Reorder icons by dragging them, move them between islands, or drag them off to remove them.
 - Fold an island into a single button and unfold it again.
+- Give each island a name and a sign of its own.
+- Drop shortcuts and programs from the desktop onto an island.
+- With several screens, choose which screen each island is on.
+
+**Battery and background icons**
+- A notice when a mouse or headset runs low (10, 20 or 30 %).
+- Background icons stay after Smooth is restarted or updated.
+- Smooth starts at sign-in before most programs, so their icons reach it.
 
 **The bar**
 - A "Minimize all windows" button in the corner of the screen, like in Windows.
@@ -29,6 +43,7 @@ Battery levels of wireless devices are read by code from
 **Setup**
 - One single `exe`: name it `Smooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
 - Updates come from this repository: the app looks for a new release, installs it with one click and keeps your settings and islands.
+- A pushed tag `vX.Y.Z` builds and publishes the release by GitHub Actions.
 
 ## Install
 

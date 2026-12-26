@@ -116,7 +116,7 @@ fn main() {
                 let (tx, rx) = std::sync::mpsc::channel();
                 tray::start(std::sync::Arc::new(move |e| {
                     let _ = tx.send(e);
-                }));
+                }), std::env::temp_dir().join("probe-tray.bin"));
                 wait(3000);
                 tray::stop();
                 let last = rx.try_iter().filter_map(|e| if let tray::Event::Icons(v) = e { Some(v) } else { None }).last().unwrap_or_default();

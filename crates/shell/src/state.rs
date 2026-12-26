@@ -113,6 +113,8 @@ pub enum Field {
     Filter,
     /// The search in what was copied.
     Clips,
+    /// The name of one of the islands of one's own.
+    Island(u8),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -400,6 +402,10 @@ pub struct State {
     pub github: Vec<(Date, u8, u32)>,
     /// Wireless devices; `None` before the first reading, `Some(None)` when it failed.
     pub devices: Option<Option<Vec<smooth_core::devices::Device>>>,
+    /// Devices already said to be low.
+    pub low_told: Vec<String>,
+    /// The screens, in their order.
+    pub screen_ids: Vec<isize>,
     pub update: Update,
     pub wallpaper: Option<Rc<Bitmap>>,
     pub wallpapers: Vec<String>,
@@ -483,6 +489,8 @@ impl State {
             found: Default::default(),
             github: vec![],
             devices: None,
+            low_told: vec![],
+            screen_ids: vec![],
             grouped: vec![],
             minimized: vec![],
             update: Update::default(),

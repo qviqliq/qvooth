@@ -15,6 +15,8 @@ pub const H: f32 = 40.0;
 pub const PILL_H: f32 = 46.0;
 /// The "show desktop" button of Windows 11: a narrow strip as tall as its taskbar.
 pub const CORNER_W: f32 = 12.0;
+/// The room of the sign in front of an island of one's own.
+pub const MARK_W: f32 = 26.0;
 pub const CORNER_H: f32 = 48.0;
 pub const SLOT: f32 = 42.0;
 const ICON: f32 = 26.0;
@@ -473,20 +475,31 @@ fn group(f: &mut Flow, st: &State, i: Island) {
     let folded = st.cfg.bar.folded[g] && !ids.is_empty();
     let fold = move || Act::Set(std::rc::Rc::new(move |c: &mut Config| c.bar.folded[g] = !c.bar.folded[g]));
     f.gap(5.0);
+    let mark = (st.cfg.bar.marks[g] as usize).checked_sub(1).and_then(|n| super::settings::MARKS.get(n).copied());
+    let named = Some(st.cfg.bar.names[g].trim()).filter(|n| !n.is_empty());
     if folded {
         // One button stands for all of them; a dot says that some are open.
         f.add(SLOT, |ui, r| {
-            let label = tr("Unfold the island");
+            let label = named.unwrap_or(tr("Unfold the island"));
             let s = ui.spot(r.center(38.0, 34.0), label, 11.0, fold());
             s.alt = Act::Open(What::Menu(Menu::Bar));
             s.tip = Some(label.into());
-            ui.p.icon(g::APPS, r, 17.0, c.text);
+            ui.p.icon(mark.unwrap_or(g::APPS), r, 17.0, c.text);
             if ids.iter().any(|id| st.task(id).is_some_and(|t| !t.windows.is_empty())) {
                 ui.p.fill(rect(r.cx() - 2.0, r.bottom() - 6.0, 4.0, 3.4), 1.7, c.faint);
             }
         });
         f.gap(5.0);
         return;
+    }
+    if let Some(sign) = mark {
+        f.add(MARK_W, |ui, r| {
+            let label = named.unwrap_or(tr("Fold the island"));
+            let s = ui.spot(r.center(MARK_W, 34.0), label, 9.0, fold());
+            s.alt = Act::Open(What::Menu(Menu::Bar));
+            s.tip = Some(label.into());
+            ui.p.icon(sign, r, 15.0, c.dim);
+        });
     }
     let mut any = false;
     for id in ids {
@@ -533,7 +546,7 @@ fn group(f: &mut Flow, st: &State, i: Island) {
         });
     } else {
         f.add(SLOT, |ui, r| {
-            ui.spot(r.center(38.0, 34.0), super::settings::island_name(i), 11.0, Act::Open(What::Settings(Page::Bar)));
+            ui.spot(r.center(38.0, 34.0), &super::settings::island_title(st, i), 11.0, Act::Open(What::Settings(Page::Bar)));
             ui.p.icon(g::ADD, r, 14.0, c.dim);
         });
     }
