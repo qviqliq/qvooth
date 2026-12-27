@@ -1644,6 +1644,20 @@ impl App {
                         format!("bg:{file}|{}", t.tag())
                     })
                     .collect();
+                // Two of one program that would have the same name are told apart by their turn.
+                let mut met = std::collections::HashMap::new();
+                for key in &mut self.st.tray_keys {
+                    let n = met.entry(key.clone()).or_insert(0);
+                    *n += 1;
+                    if *n > 1 {
+                        *key = format!("{key}#{n}");
+                    }
+                }
+                let mut bar = self.st.cfg.bar.clone();
+                let moved = self.st.tray_keys.iter().fold(false, |any, k| bar.adopt(k) || any);
+                if moved {
+                    self.set(|c| c.bar.groups.clone_from(&bar.groups));
+                }
                 self.st.tray = v;
                 self.dirty |= topic::TRAY;
             }

@@ -28,7 +28,10 @@ pub struct Icon {
 impl Icon {
     /// Tells the icons of one program apart, the same after it starts again.
     pub fn tag(&self) -> String {
-        format!("{}|{:x}", self.uid, self.guid)
+        // Some, MSI Afterburner among them, number an icon by its window, which is another one every time.
+        let by_window = self.uid != 0 && self.uid == self.hwnd as u32;
+        let n = if by_window { "w".into() } else { self.uid.to_string() };
+        format!("{n}|{:x}", self.guid)
     }
     /// Volume, network, battery and notifications, which Windows itself puts there.
     pub fn of_windows(&self) -> bool {

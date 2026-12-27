@@ -4,7 +4,7 @@ use crate::state::*;
 use crate::ui::*;
 use smooth_core::i18n::tr;
 use smooth_core::{rect, Rect};
-use smooth_platform::power::Mode;
+use smooth_platform::{self as os, power::Mode};
 use std::rc::Rc;
 
 const W: f32 = 384.0;
@@ -162,7 +162,11 @@ fn main(ui: &mut Ui, mut a: Rect) {
         }),
         (g::PICTURE, tr("Screenshot"), None, Act::Url("ms-screenclip:".into())),
         (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
-        (g::NIGHT, tr("Night light"), None, Act::Url("ms-settings:nightlight".into())),
+        {
+            // If Windows keeps it in a way not known here, the settings page does the job.
+            let on = os::nightlight::is_on();
+            (g::NIGHT, tr("Night light"), on, on.map_or_else(|| Act::Url("ms-settings:nightlight".into()), |on| Act::NightLight(!on)))
+        },
         (g::CAST, tr("Cast"), None, Act::Url("ms-settings-connectabledevices:devicediscovery".into())),
         (g::ACCESS, tr("Accessibility"), None, Act::Url("ms-settings:easeofaccess".into())),
     ];

@@ -202,6 +202,33 @@ impl Bar {
     pub fn grouped(&self, id: &str) -> bool {
         self.order.iter().filter_map(|i| i.group()).any(|g| self.groups[g].iter().any(|x| x == id))
     }
+    /// A background icon numbered by its window used to be remembered by that number. Give such an
+    /// entry its lasting name `key`, `bg:program|w|guid`, and drop the older numbers of the same icon.
+    pub fn adopt(&mut self, key: &str) -> bool {
+        let Some((program, guid)) = key.split_once("|w|") else { return false };
+        let guid = guid.split('#').next().unwrap_or(guid);
+        // Window numbers are large; the small ones a program chooses itself stay as they are.
+        let old = |x: &str| {
+            let n = x.strip_prefix(program).and_then(|r| r.strip_prefix('|')).and_then(|r| r.strip_suffix(guid)).and_then(|r| r.strip_suffix('|'));
+            n.and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n > 0xFFFF)
+        };
+        let mut there = self.groups.iter().any(|g| g.iter().any(|x| x == key));
+        let mut changed = false;
+        for g in &mut self.groups {
+            g.retain_mut(|x| {
+                if !old(x) {
+                    return true;
+                }
+                changed = true;
+                let first = !std::mem::replace(&mut there, true);
+                if first {
+                    *x = key.to_string();
+                }
+                first
+            });
+        }
+        changed
+    }
     /// Which screen that island is on: 0 all.
     pub fn screen(&self, i: Island) -> u8 {
         self.screen_of.iter().find(|s| s.0 == i).map_or(0, |s| s.1)
@@ -577,5 +604,19 @@ mod tests {
     fn values_are_clamped() {
         let c = Config::parse("[look]\ntint = 9.0\naccent = \"red\"\n[alerts]\nseconds = 0\n");
         assert_eq!((c.look.tint, c.look.accent.as_str(), c.alerts.seconds), (0.95, "", 2));
+    }
+}
+
+#[cfg(test)]
+mod adopted {
+    use super::Bar;
+    #[test]
+    fn an_icon_numbered_by_its_window_is_found_again() {
+        let mut bar = Bar::default();
+        bar.groups[0] = ["bg:a.exe|132204|0", "bg:b.exe|132204|0", "bg:a.exe|3|0", "bg:a.exe|786610|0"].map(String::from).to_vec();
+        assert!(bar.adopt("bg:a.exe|w|0"));
+        assert_eq!(bar.groups[0], ["bg:a.exe|w|0", "bg:b.exe|132204|0", "bg:a.exe|3|0"]);
+        assert!(!bar.adopt("bg:a.exe|w|0"));
+        assert!(!bar.adopt("bg:a.exe|3|0"));
     }
 }
