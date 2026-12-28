@@ -127,7 +127,10 @@ pub fn install() -> Done {
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
     let (from, to) = (exe(), home().join("smooth.exe"));
     if from != to {
-        stop(&to)?;
+        // A browser may keep a copy running to talk to: it is moved out of the way.
+        if let Err(e) = stop(&to) {
+            std::fs::rename(&to, crate::update::aside(&to)).map_err(|_| e)?;
+        }
         std::fs::create_dir_all(home()).map_err(wrong)?;
         std::fs::copy(&from, &to).map_err(wrong)?;
     }

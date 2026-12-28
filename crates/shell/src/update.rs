@@ -41,6 +41,21 @@ pub fn clean() {
     for f in [new(&exe()), old(&exe())] {
         let _ = std::fs::remove_file(f);
     }
+    let beside = exe().parent().and_then(|d| std::fs::read_dir(d).ok());
+    for f in beside.into_iter().flatten().flatten().map(|f| f.path()) {
+        if f.extension().is_some_and(|e| e == "gone") {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+}
+/// The empty place of the copy before. One that a browser still runs, to talk to the downloads,
+/// can be renamed but not deleted.
+pub fn aside(exe: &Path) -> PathBuf {
+    let old = old(exe);
+    if old.exists() && std::fs::remove_file(&old).is_err() {
+        let _ = std::fs::rename(&old, exe.with_extension(format!("{}.gone", std::process::id())));
+    }
+    old
 }
 
 /// GitHub shows a private repository only to those who have signed in, and `gh` has, if it is there.
@@ -96,7 +111,7 @@ fn bytes(link: &Link, r: &Release) -> Result<Vec<u8>, String> {
 }
 
 fn replace(exe: &Path, bytes: &[u8], r: &Release, trial: bool) -> Result<(), String> {
-    let (new, old) = (new(exe), old(exe));
+    let (new, old) = (new(exe), aside(exe));
     let write = || {
         use std::io::Write;
         let mut f = std::fs::File::create(&new)?;
@@ -109,7 +124,6 @@ fn replace(exe: &Path, bytes: &[u8], r: &Release, trial: bool) -> Result<(), Str
         let _ = std::fs::remove_file(&new);
         return Err(tr("The new version does not start on this computer").into());
     }
-    let _ = std::fs::remove_file(&old);
     // Windows lets a program that is running be renamed, but not overwritten.
     let swapped = std::fs::rename(exe, &old).and_then(|_| std::fs::rename(&new, exe).inspect_err(|_| drop(std::fs::rename(&old, exe))));
     swapped.map_err(|e| format!("{} {e}", tr("Smooth cannot change its own file:")))?;
