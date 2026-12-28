@@ -600,8 +600,11 @@ impl App {
         let Grab::Tray(key, _) = &self.grab else { return };
         let key = key.clone();
         let over = self.group_at(n, x, y);
-        if matches!(self.grab, Grab::Tray(_, Slot::Pop)) {
-            self.order_tray(n, &key, x, y);
+        // Taken from the panel and not from an island of one's own: it may be changing places there.
+        if let Grab::Tray(_, from) = self.grab {
+            if !matches!(from, Slot::Bar(i) if i.group().is_some()) {
+                self.order_tray(n, from, &key, x, y);
+            }
         }
         // On its own island the others make room at once.
         if let Some(g) = over.filter(|g| self.st.cfg.bar.groups[*g].contains(&key)) {
@@ -620,12 +623,13 @@ impl App {
         self.dirty |= topic::VIEW;
     }
     /// Over another icon among those in the background: it takes that one's place.
-    fn order_tray(&mut self, n: usize, key: &str, x: f32, y: f32) {
+    fn order_tray(&mut self, n: usize, from: Slot, key: &str, x: f32, y: f32) {
         if self.panel() != Some(&What::Quick(Quick::Main)) {
             return;
         }
-        let Some(s) = self.screens[n].surface(Slot::Pop) else { return };
-        let under = s.page.out.spots.iter().find(|p| p.drag.is_some() && x >= p.r.x + s.rect.x && x < p.r.right() + s.rect.x && y >= p.r.y + s.rect.y && y < p.r.bottom() + s.rect.y);
+        // The panel grows out of an island, so it is where the icon was pressed.
+        let Some(s) = self.screens[n].surface(from) else { return };
+        let under = s.page.hit(x - s.rect.x, y - s.rect.y).and_then(|p| s.page.spot(p));
         let Some(target) = under.and_then(|p| p.drag.clone()).filter(|t| t != key) else { return };
         let shown: Vec<String> = crate::views::quick::tray(&self.st).iter().filter_map(|i| self.st.tray_keys.get(*i).cloned()).collect();
         self.set(|c| c.bar.move_tray(&shown, key, &target));
