@@ -194,6 +194,8 @@ pub struct Bar {
     pub marks: [u8; 4],
     /// The screen an island is on, from one. An island that is not here is on all of them.
     pub screen_of: Vec<(Island, u8)>,
+    /// Background icons in the order the user put them; those not named here come after.
+    pub tray_order: Vec<String>,
     /// App ids on the islands of one's own.
     pub groups: [Vec<String>; 4],
 }
@@ -228,6 +230,26 @@ impl Bar {
             });
         }
         changed
+    }
+    /// The background icon `key` takes the place of `target`; `shown` are those to be seen, as they
+    /// stand now. Icons of programs that are not running keep their places.
+    pub fn move_tray(&mut self, shown: &[String], key: &str, target: &str) {
+        let at = |k: &str| shown.iter().position(|s| s == k);
+        let (Some(from), Some(to)) = (at(key), at(target)) else { return };
+        let mut now = shown.to_vec();
+        let moved = now.remove(from);
+        now.insert(to, moved);
+        for k in shown {
+            if !self.tray_order.contains(k) {
+                self.tray_order.push(k.clone());
+            }
+        }
+        let mut next = now.into_iter();
+        for slot in self.tray_order.iter_mut().filter(|s| shown.contains(s)) {
+            if let Some(k) = next.next() {
+                *slot = k;
+            }
+        }
     }
     /// Which screen that island is on: 0 all.
     pub fn screen(&self, i: Island) -> u8 {
@@ -406,6 +428,7 @@ impl Default for Bar {
             names: Default::default(),
             marks: Default::default(),
             screen_of: vec![],
+            tray_order: Default::default(),
         }
     }
 }
@@ -618,5 +641,20 @@ mod adopted {
         assert_eq!(bar.groups[0], ["bg:a.exe|w|0", "bg:b.exe|132204|0", "bg:a.exe|3|0"]);
         assert!(!bar.adopt("bg:a.exe|w|0"));
         assert!(!bar.adopt("bg:a.exe|3|0"));
+    }
+}
+
+#[cfg(test)]
+mod tray_order {
+    use super::Bar;
+    #[test]
+    fn a_closed_program_keeps_its_place() {
+        let mut bar = Bar::default();
+        let all = ["a", "b", "c"].map(String::from);
+        bar.move_tray(&all, "c", "a");
+        assert_eq!(bar.tray_order, ["c", "a", "b"]);
+        // Without "a" running the other two change places around it.
+        bar.move_tray(&["c".into(), "b".into()], "b", "c");
+        assert_eq!(bar.tray_order, ["b", "a", "c"]);
     }
 }

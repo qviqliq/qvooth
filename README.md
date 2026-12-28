@@ -31,6 +31,7 @@ Battery levels of wireless devices are read by code from
 - With several screens, choose which screen each island is on.
 - Unread messages show as a red number on the app's icon (Telegram, Discord and others).
 - The "Night light" button switches it right away instead of opening Windows settings.
+- Reorder the background icons in quick settings by dragging them.
 
 **Battery and background icons**
 - A notice when a mouse or headset runs low (10, 20 or 30 %).

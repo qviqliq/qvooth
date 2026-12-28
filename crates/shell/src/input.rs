@@ -600,6 +600,9 @@ impl App {
         let Grab::Tray(key, _) = &self.grab else { return };
         let key = key.clone();
         let over = self.group_at(n, x, y);
+        if matches!(self.grab, Grab::Tray(_, Slot::Pop)) {
+            self.order_tray(n, &key, x, y);
+        }
         // On its own island the others make room at once.
         if let Some(g) = over.filter(|g| self.st.cfg.bar.groups[*g].contains(&key)) {
             let target = self.entry_at(n, g, x);
@@ -615,6 +618,18 @@ impl App {
         let from = smooth_core::rect(x, y, 1.0, 1.0);
         self.shown.tip = Some(Panel { what: What::Tip(name), monitor: self.screens[n].m.id, from });
         self.dirty |= topic::VIEW;
+    }
+    /// Over another icon among those in the background: it takes that one's place.
+    fn order_tray(&mut self, n: usize, key: &str, x: f32, y: f32) {
+        if self.panel() != Some(&What::Quick(Quick::Main)) {
+            return;
+        }
+        let Some(s) = self.screens[n].surface(Slot::Pop) else { return };
+        let under = s.page.out.spots.iter().find(|p| p.drag.is_some() && x >= p.r.x + s.rect.x && x < p.r.right() + s.rect.x && y >= p.r.y + s.rect.y && y < p.r.bottom() + s.rect.y);
+        let Some(target) = under.and_then(|p| p.drag.clone()).filter(|t| t != key) else { return };
+        let shown: Vec<String> = crate::views::quick::tray(&self.st).iter().filter_map(|i| self.st.tray_keys.get(*i).cloned()).collect();
+        self.set(|c| c.bar.move_tray(&shown, key, &target));
+        self.dirty |= topic::TRAY;
     }
     /// Onto an island: it moves there. From an island to anywhere else: back among those in the background.
     fn drop_tray(&mut self, n: usize, key: &str, from: Slot, x: f32, y: f32) {

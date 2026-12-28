@@ -11,8 +11,12 @@ const W: f32 = 384.0;
 const PAD: f32 = 16.0;
 const TRAY_COLS: usize = 8;
 
-fn tray(st: &State) -> Vec<usize> {
-    st.tray.iter().enumerate().filter(|(_, i)| !i.hidden && !i.of_windows() && i.image.is_some()).filter(|(n, _)| st.tray_keys.get(*n).is_none_or(|k| !st.cfg.bar.grouped(k))).map(|(i, _)| i).collect()
+/// The background icons to be seen, in the user's order.
+pub fn tray(st: &State) -> Vec<usize> {
+    let mut out: Vec<usize> = st.tray.iter().enumerate().filter(|(_, i)| !i.hidden && !i.of_windows() && i.image.is_some()).filter(|(n, _)| st.tray_keys.get(*n).is_none_or(|k| !st.cfg.bar.grouped(k))).map(|(i, _)| i).collect();
+    let order = &st.cfg.bar.tray_order;
+    out.sort_by_key(|n| st.tray_keys.get(*n).and_then(|k| order.iter().position(|o| o == k)).unwrap_or(usize::MAX));
+    out
 }
 fn brightness(st: &State, ctx: Ctx) -> Option<&smooth_platform::power::Screen> {
     st.screens.iter().find(|s| s.monitor == ctx.monitor).or(st.screens.first())
