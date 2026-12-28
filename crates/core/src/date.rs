@@ -1,4 +1,5 @@
 //! Civil dates. Times are "local seconds": seconds since 1970-01-01 on the user's own clock.
+use crate::i18n;
 use serde::{Deserialize, Serialize};
 
 pub const DAY: i64 = 86_400;
@@ -105,7 +106,7 @@ pub fn countdown(secs: i64) -> String {
 
 /// `4h 13m`, `8m`, `20s`.
 pub fn span(secs: i64) -> String {
-    let [s, min, h, d] = if crate::i18n::russian() { [" с", " мин", " ч", " д"] } else { ["s", "m", "h", "d"] };
+    let [s, min, h, d] = if i18n::russian() { [" с", " мин", " ч", " д"] } else { ["s", "m", "h", "d"] };
     if (1..60).contains(&secs) {
         return format!("{secs}{s}");
     }
@@ -124,6 +125,18 @@ pub fn exact(secs: i64) -> String {
     match secs {
         61..3600 if secs % 60 != 0 => format!("{}m {}s", secs / 60, secs % 60),
         _ => span(secs),
+    }
+}
+
+/// `Thursday, December 24` / `czwartek, 24 grudnia`.
+pub fn long_date(d: Date) -> String {
+    let i = (d.m.max(1) as usize - 1) % 12;
+    if i18n::russian() {
+        format!("{}, {} {}", i18n::weekday(d.weekday()), d.d, i18n::MONTHS_RU[i])
+    } else if i18n::polish() {
+        format!("{}, {} {}", i18n::weekday(d.weekday()), d.d, i18n::MONTHS_PL[i])
+    } else {
+        format!("{}, {} {}", i18n::weekday(d.weekday()), i18n::MONTHS[i], d.d)
     }
 }
 

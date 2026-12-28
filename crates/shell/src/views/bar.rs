@@ -314,7 +314,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.sized(&format!("{}%", b.percent), "88%", 12.5, 400, c.dim);
                 }
             });
-            let now = smooth_core::i18n::long_date(day) + ", " + &st.clock(minutes(st.now));
+            let now = smooth_core::date::long_date(day) + ", " + &st.clock(minutes(st.now));
             chunk(f, tr("Home"), now, Act::Toggle(What::Home), &mut |f| {
                 f.text(&format!("{} {}", weekday_short(day.weekday()), day.d), 13.0, 400, c.dim);
                 f.gap(7.0);
@@ -475,7 +475,7 @@ fn group(f: &mut Flow, st: &State, i: Island) {
     let folded = st.cfg.bar.folded[g] && !ids.is_empty();
     let fold = move || Act::Set(std::rc::Rc::new(move |c: &mut Config| c.bar.folded[g] = !c.bar.folded[g]));
     f.gap(5.0);
-    let mark = (st.cfg.bar.marks[g] as usize).checked_sub(1).and_then(|n| super::settings::MARKS.get(n).copied());
+    let mark = (st.cfg.bar.marks[g] as usize).checked_sub(1).and_then(|n| MARKS.get(n).copied());
     let named = Some(st.cfg.bar.names[g].trim()).filter(|n| !n.is_empty());
     if folded {
         // One button stands for all of them; a dot says that some are open.
@@ -551,7 +551,7 @@ fn group(f: &mut Flow, st: &State, i: Island) {
         });
     } else {
         f.add(SLOT, |ui, r| {
-            ui.spot(r.center(38.0, 34.0), &super::settings::island_title(st, i), 11.0, Act::Open(What::Settings(Page::Bar)));
+            ui.spot(r.center(38.0, 34.0), &island_title(st, i), 11.0, Act::Open(What::Settings(Page::Bar)));
             ui.p.icon(g::ADD, r, 14.0, c.dim);
         });
     }
@@ -882,6 +882,37 @@ pub fn code(ui: &mut Ui) {
     let b = a.cut_bottom(38.0);
     let (gl, l) = if k.copied { (g::CHECK, tr("Copied")) } else { (g::COPY, tr("Copy")) };
     ui.button(b, Some(gl), l, if k.copied { Kind::Normal } else { Kind::Primary }, Act::CopyCode);
+}
+
+/// The signs an island of one's own can carry.
+pub const MARKS: [char; 8] = [g::APPS, g::GAMEPAD, g::HOME, g::CODE, g::GLOBE, g::FOLDER, g::BOLT, g::HEADPHONES];
+
+/// What the user calls an island, or else what it is.
+pub fn island_title(st: &State, i: Island) -> String {
+    let own = i.group().map(|g| st.cfg.bar.names[g].trim()).filter(|n| !n.is_empty());
+    own.map_or_else(|| island_name(i).to_string(), str::to_string)
+}
+
+pub fn island_name(i: Island) -> &'static str {
+    match i {
+        Island::Status => tr("Clock and status"),
+        Island::Pill => tr("Pill"),
+        Island::Apps => tr("Apps"),
+        Island::Memory => tr("Memory"),
+        Island::Cpu => tr("Processor"),
+        Island::Disk => tr("Disks"),
+        Island::Network => tr("Network"),
+        Island::Ai => tr("AI limits"),
+        Island::Github => "GitHub",
+        Island::ScreenTime => tr("Screen time"),
+        Island::Wallpaper => tr("Wallpaper"),
+        Island::Devices => tr("Device batteries"),
+        Island::Desktop => tr("Minimize all windows"),
+        Island::Group1 => tr("Island 1"),
+        Island::Group2 => tr("Island 2"),
+        Island::Group3 => tr("Island 3"),
+        Island::Group4 => tr("Island 4"),
+    }
 }
 
 #[cfg(test)]

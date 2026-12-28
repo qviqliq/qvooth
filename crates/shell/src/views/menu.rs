@@ -157,7 +157,7 @@ fn groups(st: &State, id: &str) -> Vec<Option<Item>> {
     let mut v = vec![None];
     let mut free = None;
     for (g, island) in [Island::Group1, Island::Group2, Island::Group3, Island::Group4].into_iter().enumerate() {
-        let name = super::settings::island_title(st, island);
+        let name = super::bar::island_title(st, island);
         if !st.cfg.bar.order.contains(&island) {
             free = free.or(Some(g));
         } else if st.cfg.bar.groups[g].iter().any(|x| x == id) {

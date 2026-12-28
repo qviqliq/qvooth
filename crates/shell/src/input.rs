@@ -614,7 +614,7 @@ impl App {
         let name = match over.filter(|g| !self.st.cfg.bar.groups[*g].contains(&key)) {
             Some(g) => {
                 let island = [Island::Group1, Island::Group2, Island::Group3, Island::Group4][g];
-                tr("Add to {}").replace("{}", &crate::views::settings::island_title(&self.st, island))
+                tr("Add to {}").replace("{}", &crate::views::bar::island_title(&self.st, island))
             }
             None => self.st.entry_name(&key),
         };

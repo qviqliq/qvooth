@@ -85,10 +85,10 @@ pub fn plural(n: u64, one: &str, many: &str, pl: [&str; 3]) -> String {
     format!("{n} {word}")
 }
 
-const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MONTHS_PL: [&str; 12] = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+pub(crate) const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+pub(crate) const MONTHS_PL: [&str; 12] = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
 const MONTHS_PL_NOM: [&str; 12] = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
-const MONTHS_RU: [&str; 12] = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+pub(crate) const MONTHS_RU: [&str; 12] = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const MONTHS_RU_NOM: [&str; 12] = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const DAYS_RU: [&str; 7] = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
 const SHORT_RU: [&str; 7] = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
@@ -129,17 +129,6 @@ pub fn capital(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
 }
-/// `Thursday, December 24` / `czwartek, 24 grudnia`.
-pub fn long_date(d: crate::date::Date) -> String {
-    let i = (d.m.max(1) as usize - 1) % 12;
-    if russian() {
-        format!("{}, {} {}", weekday(d.weekday()), d.d, MONTHS_RU[i])
-    } else if polish() {
-        format!("{}, {} {}", weekday(d.weekday()), d.d, MONTHS_PL[i])
-    } else {
-        format!("{}, {} {}", weekday(d.weekday()), MONTHS[i], d.d)
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -152,8 +141,8 @@ mod tests {
         set_polish(true);
         assert_eq!((0..7).map(|d| capital(weekday(d))).collect::<String>(), "PoniedziałekWtorekŚrodaCzwartekPiątekSobotaNiedziela");
         assert_eq!([f(1), f(3), f(5), f(12), f(22)], ["1 plik", "3 pliki", "5 plików", "12 plików", "22 pliki"].map(String::from));
-        assert_eq!(long_date(crate::date::Date::new(2026, 12, 24)), "czwartek, 24 grudnia");
+        assert_eq!(crate::date::long_date(crate::date::Date::new(2026, 12, 24)), "czwartek, 24 grudnia");
         set_polish(false);
-        assert_eq!(long_date(crate::date::Date::new(2026, 12, 24)), "Thursday, December 24");
+        assert_eq!(crate::date::long_date(crate::date::Date::new(2026, 12, 24)), "Thursday, December 24");
     }
 }

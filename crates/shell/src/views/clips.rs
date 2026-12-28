@@ -1,6 +1,5 @@
 //! What was copied: the list under Win+V with a closer look at what is selected, and the card of a
 //! screenshot that was just taken.
-use super::home::ago;
 use crate::icons::BIG;
 use crate::state::*;
 use crate::ui::*;
@@ -378,4 +377,14 @@ pub fn shot(ui: &mut Ui) {
     foot.cut_right(4.0);
     ui.text(tr("Drag it anywhere"), rect(foot.x, foot.y + 3.0, foot.w, 19.0), 13.0, 600, c.text);
     ui.text(&about(i), rect(foot.x, foot.y + 21.0, foot.w, 16.0), 11.5, 400, c.dim);
+}
+
+pub fn ago(st: &State, utc: i64) -> String {
+    let s = (super::bar::utc(st) - utc).max(0);
+    match s {
+        0..=59 => tr("now").into(),
+        60..=3599 => format!("{} min", s / 60),
+        3600..=86399 => format!("{} h", s / 3600),
+        _ => smooth_core::i18n::plural((s / 86400) as u64, "day", "days", ["dzień", "dni", "dni"]),
+    }
 }

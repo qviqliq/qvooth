@@ -1,5 +1,5 @@
 //! Settings. Each page is a list of rows; every change applies at once.
-use super::bar::{limit, utc};
+use super::bar::{island_name, island_title, limit, utc, MARKS};
 use super::welcome::mark;
 use crate::state::*;
 use crate::ui::*;
@@ -189,37 +189,6 @@ macro_rules! picks {
     ($cur:expr, $a:ident . $b:ident; $($label:expr => $val:expr),+ $(,)?) => {
         &[$(($label, $cur == $val, Rc::new(|c: &mut Config| c.$a.$b = $val) as Change)),+]
     };
-}
-
-/// The signs an island of one's own can carry.
-pub const MARKS: [char; 8] = [g::APPS, g::GAMEPAD, g::HOME, g::CODE, g::GLOBE, g::FOLDER, g::BOLT, g::HEADPHONES];
-
-/// What the user calls an island, or else what it is.
-pub fn island_title(st: &State, i: Island) -> String {
-    let own = i.group().map(|g| st.cfg.bar.names[g].trim()).filter(|n| !n.is_empty());
-    own.map_or_else(|| island_name(i).to_string(), str::to_string)
-}
-
-pub fn island_name(i: Island) -> &'static str {
-    match i {
-        Island::Status => tr("Clock and status"),
-        Island::Pill => tr("Pill"),
-        Island::Apps => tr("Apps"),
-        Island::Memory => tr("Memory"),
-        Island::Cpu => tr("Processor"),
-        Island::Disk => tr("Disks"),
-        Island::Network => tr("Network"),
-        Island::Ai => tr("AI limits"),
-        Island::Github => "GitHub",
-        Island::ScreenTime => tr("Screen time"),
-        Island::Wallpaper => tr("Wallpaper"),
-        Island::Devices => tr("Device batteries"),
-        Island::Desktop => tr("Minimize all windows"),
-        Island::Group1 => tr("Island 1"),
-        Island::Group2 => tr("Island 2"),
-        Island::Group3 => tr("Island 3"),
-        Island::Group4 => tr("Island 4"),
-    }
 }
 
 fn rows(l: &mut List, p: Page) {

@@ -1,10 +1,12 @@
 //! The pill's main panel: music, timer, things kept, the day.
 use super::bar::{greeting, music_color};
+use super::clips::ago;
 use crate::state::*;
 use crate::ui::*;
 use smooth_compose::Align;
 use smooth_core::date::{clock, countdown, minutes};
-use smooth_core::i18n::{capital, long_date, month, tr, weekday_short};
+use smooth_core::date::long_date;
+use smooth_core::i18n::{capital, month, tr, weekday_short};
 use smooth_core::stash::StashKind;
 use smooth_core::{rect, Rect};
 
@@ -229,16 +231,6 @@ fn row_height(t: Tab) -> f32 {
         Tab::Notes => 62.0,
     }
 }
-pub fn ago(st: &State, utc: i64) -> String {
-    let s = (super::bar::utc(st) - utc).max(0);
-    match s {
-        0..=59 => tr("now").into(),
-        60..=3599 => format!("{} min", s / 60),
-        3600..=86399 => format!("{} h", s / 3600),
-        _ => smooth_core::i18n::plural((s / 86400) as u64, "day", "days", ["dzień", "dni", "dni"]),
-    }
-}
-
 pub fn body(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let Some(t) = tab(st) else { return };
