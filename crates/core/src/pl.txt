@@ -527,3 +527,6 @@ s = s
 Downloaded = Pobrano
 Download failed = Pobieranie nie powiodło się
 Get file = Pobierz
+Videos from sites cannot be downloaded yet = Filmów ze stron nie można jeszcze pobierać
+All links of a page cannot be downloaded at once yet = Nie można jeszcze pobrać wszystkich linków naraz
+Models cannot be downloaded yet = Modeli nie można jeszcze pobierać

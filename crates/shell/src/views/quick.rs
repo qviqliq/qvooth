@@ -260,6 +260,8 @@ fn download(ui: &mut Ui, r: Rect, d: &smooth_downloads::Row) {
         ui.button(a.cut_right(84.0).center(84.0, 30.0), None, tr("Get file"), Kind::Primary, Act::Download(Download::Take, id()));
     } else {
         ui.icon_button(a.cut_right(30.0).center(30.0, 30.0), g::CLOSE, tr("Remove from the list"), Act::Download(Download::Remove, id()));
+        a.cut_right(4.0);
+        ui.icon_button(a.cut_right(30.0).center(30.0, 30.0), g::FOLDER, tr("Show in folder"), Act::Reveal(d.path.to_string_lossy().into_owned()));
     }
     a.cut_right(8.0);
     ui.text(&d.name, a.cut_top(20.0), 13.0, 600, c.text);

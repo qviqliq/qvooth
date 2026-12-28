@@ -527,3 +527,6 @@ s = с
 Downloaded = Скачано
 Download failed = Не удалось скачать
 Get file = Скачать
+Videos from sites cannot be downloaded yet = Видео с сайтов пока не скачивается
+All links of a page cannot be downloaded at once yet = Все ссылки со страницы сразу пока не скачиваются
+Models cannot be downloaded yet = Модели пока не скачиваются

@@ -1635,6 +1635,14 @@ impl App {
             Change::Asked => self.open(What::Quick(Quick::Downloads), None, None),
             Change::Finished(name) => self.say(tr("Downloaded"), &name),
             Change::Failed(name) => self.say(tr("Download failed"), &name),
+            Change::Unsupported(what) => {
+                let what = match what {
+                    smooth_downloads::Asked::Video => tr("Videos from sites cannot be downloaded yet"),
+                    smooth_downloads::Asked::Links => tr("All links of a page cannot be downloaded at once yet"),
+                    smooth_downloads::Asked::Model => tr("Models cannot be downloaded yet"),
+                };
+                self.say(tr("Downloads"), what);
+            }
         }
     }
     pub fn say(&mut self, title: &str, body: &str) {

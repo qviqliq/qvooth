@@ -3,6 +3,7 @@
 use prism_core::events::CoreEvent;
 use prism_core::manager::{Core, CoreOptions, NewItem, StartMode};
 use prism_core::model::{DownloadItem, Status};
+use prism_torrent::TorrentSource;
 use prism_native_host::registration::{self, RegisterOptions};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -42,6 +43,16 @@ pub enum Change {
     Asked,
     Finished(String),
     Failed(String),
+    /// The browser asked for something the panel cannot do yet.
+    Unsupported(Asked),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Video,
+    /// All the links of a page at once.
+    Links,
+    Model,
 }
 
 pub struct Downloads {
@@ -133,6 +144,25 @@ async fn watch(core: Core, mut events: tokio::sync::broadcast::Receiver<CoreEven
                 changed(Change::Failed(i.file_name.clone()));
                 items.insert(i.id.clone(), i);
             }
+            // A torrent clicked in the browser: it has no window to be asked in, so it starts.
+            Ok(CoreEvent::OpenTorrent { source }) => {
+                if let Err(e) = torrent(&core, &source) {
+                    changed(Change::Failed(e));
+                }
+                continue;
+            }
+            Ok(CoreEvent::VideoRequested(_)) => {
+                changed(Change::Unsupported(Asked::Video));
+                continue;
+            }
+            Ok(CoreEvent::BatchRequested(_)) => {
+                changed(Change::Unsupported(Asked::Links));
+                continue;
+            }
+            Ok(CoreEvent::OpenModel { .. }) => {
+                changed(Change::Unsupported(Asked::Model));
+                continue;
+            }
             Err(RecvError::Lagged(_)) => items = core.bootstrap().items.into_iter().map(|i| (i.id.clone(), i)).collect(),
             Err(RecvError::Closed) => return,
             Ok(_) => continue,
@@ -143,6 +173,20 @@ async fn watch(core: Core, mut events: tokio::sync::broadcast::Receiver<CoreEven
             changed(Change::Rows(rows(&items, &speeds, &asked)));
         }
     }
+}
+
+/// Adds a magnet link, or the `.torrent` file the engine has fetched.
+fn torrent(core: &Core, source: &str) -> Result<(), String> {
+    let magnet = source.to_ascii_lowercase().starts_with("magnet:");
+    let (source, name) = if magnet {
+        // The torrent's own name comes with what it says about itself.
+        (TorrentSource::Url(source.to_string()), "magnet".to_string())
+    } else {
+        let path = std::path::Path::new(source);
+        let name = path.file_stem().map_or_else(|| "torrent".into(), |n| n.to_string_lossy().into_owned());
+        (TorrentSource::File(std::fs::read(path).map_err(|e| e.to_string())?), name)
+    };
+    core.add_torrent(source, name, None, None, None, None, StartMode::Now).map(|_| ()).map_err(|e| format!("{e:#}"))
 }
 
 fn rows(items: &HashMap<String, DownloadItem>, speeds: &HashMap<String, u64>, asked: &[Row]) -> Vec<Row> {
@@ -165,6 +209,9 @@ fn rows(items: &HashMap<String, DownloadItem>, speeds: &HashMap<String, u64>, as
 impl Downloads {
     pub fn add(&self, url: &str) -> Result<(), String> {
         let _rt = self.rt.enter();
+        if url.trim().to_ascii_lowercase().starts_with("magnet:") {
+            return torrent(&self.core, url.trim());
+        }
         let item = NewItem { url: url.trim().to_string(), ..Default::default() };
         self.core.add_items(vec![item], StartMode::Now).map(|_| ()).map_err(|e| format!("{e:#}"))
     }

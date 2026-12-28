@@ -7,6 +7,7 @@ license.workspace = true
 # Prism (MIT), by Jan Sechovec and contributors: used as it is, at a fixed commit.
 [dependencies]
 prism-core = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
+prism-torrent = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 prism-native-host = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 tokio = { version = "1.53", features = ["full"] }
 

@@ -46,8 +46,9 @@ Battery levels of wireless devices are read by code from
 **Downloads**
 - A download manager inside, built on the engine of [Prism](https://github.com/FortoGraphy/prism-download-manager), used unchanged: several connections per file, pause and resume.
 - The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.
-- The Prism browser extension hands its downloads to Smooth.
-- Not in the panel yet: videos from video sites, torrent files, queues and schedules.
+- The Prism browser extension hands its downloads to Smooth, magnet links and torrent files too.
+- Each download has a button that shows the file in its folder.
+- Not in the panel yet: videos from video sites, all links of a page at once, queues and schedules.
 - If Prism itself is installed, it keeps doing the downloading.
 
 **Setup**
