@@ -42,6 +42,7 @@ pub mod topic {
     pub const VIEW: u32 = 1 << 22;
     pub const UPDATE: u32 = 1 << 23;
     pub const DEVICES: u32 = 1 << 24;
+    pub const DOWNLOADS: u32 = 1 << 25;
     pub const ALL: u32 = u32::MAX;
 }
 
@@ -93,7 +94,7 @@ pub fn topics(w: &What) -> u32 {
         What::Shot => PILL | LISTS | ICONS | VIEW,
         What::Update => UPDATE | VIEW,
         What::Switcher => VIEW | ICONS | EDIT,
-        What::Quick(_) => SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER,
+        What::Quick(_) => DOWNLOADS | SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER,
         What::Weather => WEATHER,
         What::Windows(_) | What::Carried(_) => APPS | ICONS,
         What::Menu(_) => VIEW,

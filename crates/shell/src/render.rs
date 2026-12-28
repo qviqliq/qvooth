@@ -167,6 +167,18 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "carried" => What::Carried(61),
         "quick" => What::Quick(Quick::Main),
         "wifi" => What::Quick(Quick::Wifi),
+        "downloads" => {
+            use smooth_downloads::{Row, State as S};
+            let row = |name: &str, state: S, done: u64, size: u64, speed: u64| Row { id: name.into(), name: name.into(), state, done, size: Some(size), speed, path: Default::default() };
+            st.downloads = vec![
+                row("ubuntu-26.04-desktop-amd64.iso", S::Asking, 0, 6_114_000_000, 0),
+                row("DaVinci_Resolve_Windows.zip", S::Running, 1_900_000_000, 3_200_000_000, 48_000_000),
+                row("dataset-part-02.rar", S::Paused, 220_000_000, 900_000_000, 0),
+                row("report.pdf", S::Done, 4_200_000, 4_200_000, 0),
+                row("setup.exe", S::Failed, 0, 80_000_000, 0),
+            ];
+            What::Quick(Quick::Downloads)
+        }
         "bluetooth" => What::Quick(Quick::Bluetooth),
         "sound" => What::Quick(Quick::Sound),
         "power" => What::Quick(Quick::Power),

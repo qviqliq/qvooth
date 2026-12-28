@@ -53,6 +53,10 @@ fn main() {
             std::process::exit(1);
         }
     };
+    // Started by a browser: all it wants is to pass messages to the copy that downloads.
+    if let Some(code) = smooth_downloads::host(&args) {
+        std::process::exit(code);
+    }
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     smooth_core::i18n::set_polish(util::system_look().polish);
     smooth_core::i18n::set_russian(util::russian_ui());
@@ -60,6 +64,8 @@ fn main() {
         // Downloaded as `Smooth-Setup.exe`, a double click installs.
         "" if install::is_setup() => end(install::install()),
         "" | "--try" => run(first == "--try"),
+        // The browser's extension starts it so.
+        "--background" => run(false),
         "--devices" => jobs::print_devices(),
         "--render" => {
             if let Err(e) = render::run(&args[1..]) {
@@ -93,6 +99,10 @@ fn main() {
 fn run(trial: bool) {
     let since = Instant::now();
     while !guard::alone() {
+        // Started behind the user's back: a copy that runs already is left alone.
+        if std::env::args().any(|a| a == "--background") {
+            return;
+        }
         // The other copy may be about to end. Then this one takes its place.
         match win::call(win::Call::Show) {
             Some(pid) if !guard::ended(pid, Duration::from_millis(1500)) => return,

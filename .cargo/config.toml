@@ -2,3 +2,7 @@
 # without the Visual C++ Redistributable (VCRUNTIME140.dll).
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# The download engine's TLS library brings its assembly ready made: no assembler is needed.
+[env]
+AWS_LC_SYS_PREBUILT_NASM = "1"

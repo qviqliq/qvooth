@@ -30,6 +30,7 @@ pub fn size(st: &State, ctx: Ctx, q: Quick) -> (f32, f32) {
             PAD * 2.0 + 2.0 * 62.0 + 8.0 + 12.0 + sliders * 48.0 + 2.0 * 66.0 + 8.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 36.0
         }
         Quick::Wifi | Quick::Bluetooth => 440.0,
+        Quick::Downloads => 520.0,
         Quick::Sound => (PAD * 2.0 + 48.0 + 28.0 + st.sound.devices.len() as f32 * 44.0 + 44.0 + st.sound.sessions.len().max(1) as f32 * 56.0).min(620.0),
         Quick::Power => PAD * 2.0 + 48.0 + if st.battery.is_some() { 76.0 } else { 0.0 } + if st.mode.is_some() { 28.0 + 40.0 + 12.0 } else { 0.0 } + 28.0 + st.plans.len() as f32 * 42.0 + 44.0,
     };
@@ -49,6 +50,7 @@ pub fn draw(ui: &mut Ui, q: Quick) {
             ui.out.body = Some((a, 28.0 + st.sound.devices.len() as f32 * 44.0 + 44.0 + st.sound.sessions.len().max(1) as f32 * 56.0));
         }
         Quick::Power => power(ui, a),
+        Quick::Downloads => downloads(ui, a),
     }
 }
 
@@ -206,6 +208,7 @@ fn main(ui: &mut Ui, mut a: Rect) {
     ui.icon_button(foot.cut_right(36.0), g::POWER, tr("Power"), Act::Open(What::Menu(Menu::Power)));
     ui.icon_button(foot.cut_right(36.0), g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::General)));
     ui.icon_button(foot.cut_right(36.0), g::LOCK, tr("Lock"), Act::Session(Session::Lock));
+    ui.icon_button(foot.cut_right(36.0), g::DOWNLOAD, tr("Downloads"), Act::Open(What::Quick(Quick::Downloads)));
     if let Some(b) = &st.battery {
         ui.p.icon(battery_glyph(b), foot.cut_left(24.0), 18.0, c.text);
         foot.cut_left(6.0);
@@ -215,6 +218,66 @@ fn main(ui: &mut Ui, mut a: Rect) {
         ui.p.icon(g::MIC, foot.cut_left(20.0), 14.0, c.warn);
         foot.cut_left(6.0);
         ui.text(&format!("{} {}", st.app_name(m), tr("is listening")), foot, 12.5, 400, c.dim);
+    }
+}
+
+fn downloads(ui: &mut Ui, mut a: Rect) {
+    let st = ui.st;
+    head(ui, &mut a, tr("Downloads"), None);
+    if let Some(why) = &st.no_downloads {
+        ui.empty(a, g::DOWNLOAD, why, "");
+        return;
+    }
+    let mut top = a.cut_top(36.0);
+    a.cut_top(10.0);
+    ui.button(top.cut_right(96.0), None, tr("Get file"), Kind::Primary, Act::Submit(Field::Download));
+    top.cut_right(8.0);
+    ui.field(top, Field::Download, tr("Paste a link"), Some(g::DOWNLOAD), 13.0);
+    if st.downloads.is_empty() {
+        ui.empty(a, g::DOWNLOAD, tr("Nothing has been downloaded yet"), "");
+    } else {
+        ui.out.body = Some((a, st.downloads.len() as f32 * ROW));
+    }
+}
+
+const ROW: f32 = 56.0;
+
+fn download(ui: &mut Ui, r: Rect, d: &smooth_downloads::Row) {
+    use smooth_downloads::State as S;
+    let c = ui.c;
+    let id = || d.id.clone();
+    let click = match d.state {
+        S::Running | S::Waiting => Act::Download(Download::Pause, id()),
+        S::Paused | S::Failed => Act::Download(Download::Resume, id()),
+        S::Done => Act::Reveal(d.path.to_string_lossy().into_owned()),
+        S::Asking => Act::None,
+    };
+    ui.spot(r, &d.name, 12.0, click);
+    let mut a = r.inset(10.0, 6.0);
+    if d.state == S::Asking {
+        ui.button(a.cut_right(80.0).center(80.0, 30.0), None, tr("Cancel"), Kind::Normal, Act::Download(Download::Refuse, id()));
+        a.cut_right(6.0);
+        ui.button(a.cut_right(84.0).center(84.0, 30.0), None, tr("Get file"), Kind::Primary, Act::Download(Download::Take, id()));
+    } else {
+        ui.icon_button(a.cut_right(30.0).center(30.0, 30.0), g::CLOSE, tr("Remove from the list"), Act::Download(Download::Remove, id()));
+    }
+    a.cut_right(8.0);
+    ui.text(&d.name, a.cut_top(20.0), 13.0, 600, c.text);
+    let done = d.size.filter(|s| *s > 0).map(|s| (d.done as f32 / s as f32).min(1.0));
+    let size = bytes;
+    let note = match d.state {
+        S::Asking => d.size.map(size).unwrap_or_default(),
+        S::Running => format!("{}{} · {}/{}", done.map_or(size(d.done), |p| format!("{}%", (p * 100.0) as u32)), d.size.map_or(String::new(), |s| format!(" / {}", size(s))), size(d.speed), tr("s")),
+        S::Waiting => tr("Waiting").into(),
+        S::Paused => format!("{} · {}", tr("Paused"), size(d.done)),
+        S::Done => format!("{} · {}", tr("Done"), size(d.done)),
+        S::Failed => tr("Failed. Click to try again").into(),
+    };
+    ui.text(&note, a.cut_top(16.0), 11.5, 400, if d.state == S::Failed { c.warn } else { c.dim });
+    if let (Some(p), S::Running | S::Paused | S::Waiting) = (done, d.state) {
+        let mut bar = a.cut_top(6.0).inset(0.0, 1.5);
+        ui.p.fill(bar, 1.5, c.track);
+        ui.p.fill(bar.cut_left(bar.w * p), 1.5, c.accent);
     }
 }
 
@@ -306,6 +369,11 @@ pub fn body(ui: &mut Ui, q: Quick) {
     let (st, c) = (ui.st, ui.c);
     let mut a = ui.p.area();
     match q {
+        Quick::Downloads => {
+            for d in &st.downloads {
+                download(ui, a.cut_top(ROW).inset(0.0, 2.0), d);
+            }
+        }
         Quick::Wifi => {
             for w in &st.net.networks {
                 let r = a.cut_top(48.0).inset(0.0, 2.0);

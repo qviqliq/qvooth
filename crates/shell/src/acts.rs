@@ -360,6 +360,17 @@ impl App {
             }
             Act::Set(f) => self.set(|c| f(c)),
             Act::ShowDesktop => self.show_desktop(),
+            Act::Download(what, id) => {
+                if let Some(d) = &self.downloads {
+                    match what {
+                        Download::Pause => d.pause(&id),
+                        Download::Resume => d.resume(&id),
+                        Download::Remove => d.remove(&id),
+                        Download::Take => d.answer(&id, true),
+                        Download::Refuse => d.answer(&id, false),
+                    }
+                }
+            }
             Act::Autostart(on) => {
                 if let Err(e) = crate::install::set_autostart(on) {
                     self.say(tr("That did not work"), &e.message());
@@ -528,6 +539,17 @@ impl App {
                 clear(self);
                 self.set_field(None);
                 self.dirty |= topic::VIEW;
+            }
+            Field::Download => {
+                let web = ["https://", "http://", "ftp://", "magnet:"].iter().any(|p| text.starts_with(p));
+                match &self.downloads {
+                    Some(d) if web => match d.add(&text) {
+                        Ok(()) => clear(self),
+                        Err(e) => self.say(tr("That did not work"), &e),
+                    },
+                    Some(_) => self.say(tr("Paste the address of a file"), ""),
+                    None => {}
+                }
             }
             Field::Town => {
                 if let Some(t) = self.st.towns.first().cloned() {

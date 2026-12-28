@@ -16,6 +16,7 @@ smooth-core.workspace = true
 smooth-motion.workspace = true
 smooth-compose.workspace = true
 smooth-platform.workspace = true
+smooth-downloads = { path = "../downloads" }
 serde_json.workspace = true
 # Reads the batteries of wireless devices; BatteryHub, GPL-3.0-or-later.
 batteryhub = { path = "../../batteryhub" }

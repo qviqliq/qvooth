@@ -147,6 +147,7 @@ pub struct App {
     timers: Vec<(Tick, Instant)>,
     pub unsaved: Unsaved,
     lister: wins::Lister,
+    pub downloads: Option<smooth_downloads::Downloads>,
     walls: HashMap<isize, Rc<Bitmap>>,
     /// How full each limit was at the last look: account, limit, length.
     used_up: HashMap<(String, String, i64), f32>,
@@ -256,6 +257,7 @@ impl App {
             timers: vec![],
             unsaved: Unsaved::default(),
             lister: wins::Lister::default(),
+            downloads: None,
             walls: HashMap::new(),
             used_up: HashMap::new(),
             agents_at: None,
@@ -305,6 +307,7 @@ impl App {
         a.refresh_apps();
         a.wallpaper();
         a.power();
+        a.start_downloads();
         let now = Instant::now();
         for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Devices, Tick::Agents, Tick::Look] {
             a.at(t, now);
@@ -948,6 +951,7 @@ impl App {
                     self.dirty |= topic::SEARCH;
                 }
             }
+            Msg::Downloads(c) => self.downloaded(c),
             Msg::Weather(w) => match w {
                 Some(w) => {
                     st.weather = Some(w);
@@ -1620,6 +1624,19 @@ impl App {
         }
     }
     /// A message of our own.
+    /// What the download engine has to tell.
+    fn downloaded(&mut self, c: smooth_downloads::Change) {
+        use smooth_downloads::Change;
+        match c {
+            Change::Rows(rows) => {
+                self.st.downloads = rows;
+                self.dirty |= topic::DOWNLOADS;
+            }
+            Change::Asked => self.open(What::Quick(Quick::Downloads), None, None),
+            Change::Finished(name) => self.say(tr("Downloaded"), &name),
+            Change::Failed(name) => self.say(tr("Download failed"), &name),
+        }
+    }
     pub fn say(&mut self, title: &str, body: &str) {
         let n = notify::Note { id: 0, app: smooth_core::APP.into(), aumid: String::new(), title: title.into(), body: body.into(), at: util::now(), face: None };
         self.st.toast = Some(Toast { note: n, until: Instant::now() + Duration::from_secs(self.st.cfg.alerts.seconds as u64), to: To::Sender });
@@ -1913,6 +1930,23 @@ impl App {
     pub fn quit(&mut self) {
         self.quit = true;
     }
+    fn start_downloads(&mut self) {
+        if self.run.trial || self.run.hands_off {
+            return;
+        }
+        // A Prism installed by itself keeps its downloads to itself: two must not share one list.
+        let apart = std::env::var_os("LOCALAPPDATA").is_some_and(|d| std::path::Path::new(&d).join("Prism\\prism.exe").is_file());
+        if apart {
+            self.st.no_downloads = Some(tr("Prism is installed separately and does the downloading").into());
+            return;
+        }
+        let link = self.link.clone();
+        let link = std::sync::Mutex::new(link);
+        match smooth_downloads::start(move |c| link.lock().unwrap().send(Msg::Downloads(c))) {
+            Ok(d) => self.downloads = Some(d),
+            Err(e) => self.st.no_downloads = Some(e),
+        }
+    }
     fn leave(&mut self) {
         self.screen_time();
         self.save();
@@ -1920,6 +1954,9 @@ impl App {
         keys::stop();
         tray::stop();
         self.screens.clear();
+        if let Some(d) = self.downloads.take() {
+            d.stop();
+        }
         if !self.run.trial {
             taskbar::give_back(Duration::from_secs(2));
         }

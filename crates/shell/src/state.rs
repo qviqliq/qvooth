@@ -54,6 +54,7 @@ pub enum Quick {
     Bluetooth,
     Sound,
     Power,
+    Downloads,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -115,6 +116,8 @@ pub enum Field {
     Clips,
     /// The name of one of the islands of one's own.
     Island(u8),
+    /// An address to download.
+    Download,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -137,6 +140,15 @@ pub enum Session {
 
 /// A change to the settings.
 pub type Change = Rc<dyn Fn(&mut Config)>;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Download {
+    Pause,
+    Resume,
+    Remove,
+    Take,
+    Refuse,
+}
 
 /// What happens when something is clicked.
 #[derive(Clone)]
@@ -205,6 +217,7 @@ pub enum Act {
     Plan(u128),
     Tray(usize),
     TrayMenu(usize),
+    Download(Download, String),
     Wallpaper(String),
     ScreenDay(i64),
     Url(String),
@@ -403,6 +416,9 @@ pub struct State {
     pub github: Vec<(Date, u8, u32)>,
     /// Wireless devices; `None` before the first reading, `Some(None)` when it failed.
     pub devices: Option<Option<Vec<smooth_core::devices::Device>>>,
+    pub downloads: Vec<smooth_downloads::Row>,
+    /// Why there is no downloading here.
+    pub no_downloads: Option<String>,
     /// Devices already said to be low.
     pub low_told: Vec<String>,
     /// The screens, in their order.
@@ -447,6 +463,8 @@ impl State {
             now,
             user: String::new(),
             apps: vec![],
+            downloads: vec![],
+            no_downloads: None,
             wins: vec![],
             owner: Default::default(),
             names: Default::default(),

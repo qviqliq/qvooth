@@ -4,7 +4,7 @@ members = ["crates/*"]
 exclude = ["batteryhub"]
 
 [workspace.package]
-version = "1.5.1"
+version = "1.6.0"
 edition = "2021"
 rust-version = "1.90"
 license = "GPL-3.0-only"
@@ -67,3 +67,12 @@ codegen-units = 16
 opt-level = 1
 strip = false
 incremental = true
+
+# Prism's fix for split RAR archives, as its own workspace applies it.
+[patch.crates-io]
+unrar = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
+
+# The download engine and everything under it is built for speed, as Prism builds it;
+# Smooth's own code stays small.
+[profile.release.package."*"]
+opt-level = 3

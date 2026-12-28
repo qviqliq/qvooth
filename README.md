@@ -43,6 +43,13 @@ Battery levels of wireless devices are read by code from
 - Change the order of islands with arrow buttons in the settings.
 - Hide the pill if you do not need it.
 
+**Downloads**
+- A download manager inside, built on the engine of [Prism](https://github.com/FortoGraphy/prism-download-manager), used unchanged: several connections per file, pause and resume.
+- The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.
+- The Prism browser extension hands its downloads to Smooth.
+- Not in the panel yet: videos from video sites, torrent files, queues and schedules.
+- If Prism itself is installed, it keeps doing the downloading.
+
 **Setup**
 - One single `exe`: name it `Smooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
 - Updates come from this repository: the app looks for a new release, installs it with one click and keeps your settings and islands.
@@ -69,6 +76,10 @@ Almost all of the code was written by the authors of [Smooth](https://github.com
 [BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor), which is itself a rewrite of the
 original BatteryHub by krisgfx9. The changes listed above were made in December 2026 with the help of
 Claude (Anthropic).
+
+The download engine is [Prism](https://github.com/FortoGraphy/prism-download-manager) by Jan Sechovec and
+contributors, MIT license. It includes the UnRAR library by RARLAB under
+[its own license](https://www.rarlab.com/license.htm), used to extract archives only.
 
 Licensed under GPL-3.0: see [LICENSE](LICENSE), [batteryhub/LICENSE](batteryhub/LICENSE) and
 [third-party notices](batteryhub/THIRD-PARTY-NOTICES.md). The descriptions of the original projects are in
