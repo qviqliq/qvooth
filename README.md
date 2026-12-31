@@ -43,6 +43,11 @@ Battery levels of wireless devices are read by code from
 - Change the order of islands with arrow buttons in the settings.
 - Hide the pill if you do not need it.
 
+**Window animations**
+- Minimize, restore, close and Alt+Tab effects, off until switched on in Settings → Animations: four styles for minimizing, four for closing, three speeds.
+- Nothing is injected into other programs, so games and anti-cheat are not touched. Games over the whole screen are not animated.
+- The idea and the effects follow the Windhawk mod "Windows Animations" by ReDrag (MIT); the code is new.
+
 **Downloads**
 - A download manager inside, built on the engine of [Prism](https://github.com/FortoGraphy/prism-download-manager), used unchanged: several connections per file, pause and resume.
 - The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.

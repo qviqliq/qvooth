@@ -4,7 +4,7 @@ members = ["crates/*"]
 exclude = ["batteryhub"]
 
 [workspace.package]
-version = "1.8.2"
+version = "1.9.0"
 edition = "2021"
 rust-version = "1.90"
 license = "GPL-3.0-only"
@@ -14,6 +14,7 @@ authors = ["Smooth contributors"]
 qvoosth-shapes = { path = "crates/shapes" }
 qvoosth-core = { path = "crates/core" }
 qvoosth-motion = { path = "crates/motion" }
+qvoosth-anim = { path = "crates/anim" }
 qvoosth-compose = { path = "crates/compose" }
 qvoosth-platform = { path = "crates/platform" }
 serde = { version = "1", features = ["derive"] }
@@ -40,7 +41,7 @@ features = [
   "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging",
   "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia",
   "Win32_NetworkManagement_WiFi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinHttp",
-  "Win32_Security", "Win32_Security_Authentication_Identity", "Win32_Security_Cryptography", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx",
+  "Win32_Security", "Win32_Security_Authentication_Identity", "Win32_Security_Cryptography", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_Storage_Xps",
   "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Console", "Win32_System_DataExchange",
   "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Ioctl",
   "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Power",

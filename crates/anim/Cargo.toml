@@ -1,0 +1,10 @@
+[package]
+name = "qvoosth-anim"
+description = "Window animations drawn from outside: minimize, restore, close and Alt+Tab, with no injection"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+qvoosth-core.workspace = true
+windows.workspace = true

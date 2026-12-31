@@ -148,6 +148,7 @@ pub struct App {
     pub unsaved: Unsaved,
     lister: wins::Lister,
     pub downloads: Option<qvoosth_downloads::Downloads>,
+    animations: Option<qvoosth_anim::Animator>,
     walls: HashMap<isize, Rc<Bitmap>>,
     /// How full each limit was at the last look: account, limit, length.
     used_up: HashMap<(String, String, i64), f32>,
@@ -258,6 +259,7 @@ impl App {
             unsaved: Unsaved::default(),
             lister: wins::Lister::default(),
             downloads: None,
+            animations: None,
             walls: HashMap::new(),
             used_up: HashMap::new(),
             agents_at: None,
@@ -308,6 +310,7 @@ impl App {
         a.wallpaper();
         a.power();
         a.start_downloads();
+        a.start_animations();
         let now = Instant::now();
         for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Devices, Tick::Agents, Tick::Look] {
             a.at(t, now);
@@ -1863,6 +1866,9 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if let Some(x) = self.animations.as_ref().filter(|_| was.animations != now.animations) {
+            x.apply(&now.animations);
+        }
         if was.look != now.look || was.general.language != now.general.language {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
@@ -1972,7 +1978,22 @@ impl App {
             Err(e) => self.st.no_downloads = Some(e),
         }
     }
+    fn start_animations(&mut self) {
+        if self.run.trial || self.run.hands_off {
+            return;
+        }
+        // The same thing used to be a program of its own: it leaves, and we carry on for it.
+        if qvoosth_anim::retire_standalone() {
+            self.set(|c| c.animations.on = true);
+        }
+        let x = qvoosth_anim::Animator::start();
+        x.apply(&self.st.cfg.animations);
+        self.animations = Some(x);
+    }
     fn leave(&mut self) {
+        if let Some(x) = self.animations.take() {
+            x.stop();
+        }
         self.screen_time();
         self.save();
         audio::stop_listening();

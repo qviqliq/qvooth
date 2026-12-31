@@ -29,6 +29,7 @@ fn page(p: Page) -> (char, &'static str) {
         Page::Feeds => (g::GLOBE, tr("Weather and accounts")),
         Page::Privacy => (g::SHIELD, tr("Privacy")),
         Page::Downloads => (g::DOWNLOAD, tr("Downloads")),
+        Page::Animations => (g::PLAY, tr("Animations")),
         Page::About => (g::INFO, tr("About")),
     }
 }
@@ -474,6 +475,7 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(qvoosth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::Downloads => downloading(l),
+        Page::Animations => animating(l),
         Page::About => {
             l.section(qvoosth_core::APP);
             let u = &st.update;
@@ -515,6 +517,26 @@ fn downloading(l: &mut List) {
     l.section(tr("Other"));
     flip(l, tr("Carry on with unfinished downloads at start"), "", p.resume, Pref::Resume);
     flip(l, tr("Notify about downloads"), "", p.notify, Pref::Notify);
+}
+
+fn animating(l: &mut List) {
+    let st = l.ui.st;
+    let a = &st.cfg.animations;
+    l.toggle(tr("Window animations"), tr("Nothing is put into other programs, so games and anti-cheat are not touched"), a.on, |c| c.animations.on ^= true);
+    if !a.on {
+        return;
+    }
+    l.section(tr("What is animated"));
+    l.toggle(tr("Minimising"), "", a.minimize, |c| c.animations.minimize ^= true);
+    l.toggle(tr("Restoring"), "", a.restore, |c| c.animations.restore ^= true);
+    l.toggle(tr("Closing"), "", a.close, |c| c.animations.close ^= true);
+    l.toggle(tr("Switching with Alt+Tab"), "", a.switch, |c| c.animations.switch ^= true);
+    l.toggle(tr("Hiding to the notification area"), "", a.tray, |c| c.animations.tray ^= true);
+    l.section(tr("Style"));
+    l.pick(tr("Minimise and restore"), "", picks!(a.fold, animations.fold; tr("Genie") => Fold::Genie, tr("Shrink") => Fold::Shrink, tr("Swell") => Fold::Swell, tr("Stripes") => Fold::Stripes));
+    l.pick(tr("Closing effect"), "", picks!(a.gone, animations.gone; tr("Shatter") => Gone::Shatter, tr("Thanos snap") => Gone::Thanos, tr("Old TV") => Gone::Tv, tr("Melt") => Gone::Melt));
+    l.pick(tr("Speed"), "", picks!(a.pace, animations.pace; tr("Fast") => Pace::Fast, tr("Usual") => Pace::Usual, tr("Slow") => Pace::Slow));
+    l.note(tr("Games over the whole screen are not animated."));
 }
 
 /// Limits from anywhere, in the format of `usage::own`.

@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 qvoosth-core.workspace = true
 qvoosth-motion.workspace = true
+qvoosth-anim.workspace = true
 qvoosth-compose.workspace = true
 qvoosth-platform.workspace = true
 qvoosth-downloads = { path = "../downloads" }

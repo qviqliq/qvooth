@@ -129,6 +129,7 @@ pub struct Config {
     pub search: SearchCfg,
     pub alerts: Alerts,
     pub games: Games,
+    pub animations: Animations,
     pub feeds: Feeds,
     pub ai: Ai,
 }
@@ -350,6 +351,61 @@ pub struct Games {
     pub exes: Vec<String>,
 }
 
+/// Window animations; see the `qvoosth-anim` crate.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Animations {
+    pub on: bool,
+    pub minimize: bool,
+    pub restore: bool,
+    pub close: bool,
+    pub switch: bool,
+    /// Also when a program hides its window to the notification area.
+    pub tray: bool,
+    pub fold: Fold,
+    pub gone: Gone,
+    pub pace: Pace,
+}
+impl Default for Animations {
+    fn default() -> Self {
+        Animations { on: false, minimize: true, restore: true, close: true, switch: true, tray: false, fold: Fold::Genie, gone: Gone::Shatter, pace: Pace::Usual }
+    }
+}
+
+/// How a window leaves for the bar and comes back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Fold {
+    Genie,
+    Shrink,
+    Swell,
+    Stripes,
+}
+impl Fold {
+    pub const ALL: [Fold; 4] = [Fold::Genie, Fold::Shrink, Fold::Swell, Fold::Stripes];
+}
+
+/// How a closed window goes away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Gone {
+    Shatter,
+    Thanos,
+    Tv,
+    Melt,
+}
+impl Gone {
+    pub const ALL: [Gone; 4] = [Gone::Shatter, Gone::Thanos, Gone::Tv, Gone::Melt];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Pace {
+    Fast,
+    Usual,
+    Slow,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Feeds {
@@ -506,6 +562,7 @@ impl Config {
             search: section(&t, "search"),
             alerts: section(&t, "alerts"),
             games: section(&t, "games"),
+            animations: section(&t, "animations"),
             feeds: section(&t, "feeds"),
             ai: section(&t, "ai"),
         };
@@ -549,6 +606,17 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_animations_are_read_back() {
+        let dir = std::env::temp_dir().join(format!("qvoosth-anim-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("config.toml");
+        std::fs::write(&file, "[animations]\non = true\ngone = \"tv\"\nfold = \"nonsense\"\n").unwrap();
+        let a = Config::load(&file).animations;
+        assert!(a.on && a.gone == Gone::Tv && a.fold == Fold::Genie);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn round_trip() {
         let mut c = Config::default();
