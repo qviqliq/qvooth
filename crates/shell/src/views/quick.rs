@@ -223,7 +223,9 @@ fn main(ui: &mut Ui, mut a: Rect) {
 
 fn downloads(ui: &mut Ui, mut a: Rect) {
     let st = ui.st;
+    let gear = rect(a.right() - 34.0, a.y + 2.0, 32.0, 32.0);
     head(ui, &mut a, tr("Downloads"), None);
+    ui.icon_button(gear, g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::Downloads)));
     if let Some(why) = &st.no_downloads {
         ui.empty(a, g::DOWNLOAD, why, "");
         return;
