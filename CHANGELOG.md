@@ -3,6 +3,24 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Qvooth: what they will notice, in plain words.
 
+## 1.10.0
+
+The program is now called **Qvooth** (before: Smooth RU). Version 1.6.1 cannot update itself to this one: download `Qvooth-Setup-1.10.0.exe` below and run it once. Settings and islands move over.
+
+### New
+
+- Window animations: minimize, restore, close and Alt+Tab, switched on in Settings → Animations. Nothing is injected into other programs.
+- The player card has a volume slider for the program that plays.
+- A settings page for downloads, with a button to it in the downloads panel.
+
+### Better
+
+- A click on a finished download opens the file.
+
+### Fixed
+
+- Switches on the downloads settings page show their new position at once.
+
 ## 0.4.1
 
 ### Fixed
