@@ -2,9 +2,9 @@
 //! light spreading from a click. All of it runs in the compositor. Sizes are physical pixels.
 use crate::glass::{fade, go, scale, single, span, ui_color, Glass};
 use crate::{Bitmap, Gfx, Painter};
-use qvoosth_motion::Spring;
-use qvoosth_shapes::color::Color;
-use qvoosth_shapes::Rect;
+use qvooth_motion::Spring;
+use qvooth_shapes::color::Color;
+use qvooth_shapes::Rect;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};

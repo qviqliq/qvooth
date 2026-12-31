@@ -1,19 +1,19 @@
 //! Everything the interface can show, and everything it can ask for.
-use qvoosth_compose::Bitmap;
-use qvoosth_core::agents::{Agent, Phase};
-use qvoosth_core::color::{Color, Palette};
-use qvoosth_core::config::{Agents, Config, Island};
-use qvoosth_core::date::Date;
-use qvoosth_core::edit::TextBox;
-use qvoosth_core::feeds::{Town, Weather};
-use qvoosth_core::ics::Event;
-use qvoosth_core::release::{Release, Version};
-use qvoosth_core::stash::{Sort, Stash};
-use qvoosth_core::store::{OwnEvent, ScreenTime, Todo};
-use qvoosth_core::tasks::Task;
-use qvoosth_core::usage::Plan;
-use qvoosth_platform as os;
-use qvoosth_platform::image::Pixels;
+use qvooth_compose::Bitmap;
+use qvooth_core::agents::{Agent, Phase};
+use qvooth_core::color::{Color, Palette};
+use qvooth_core::config::{Agents, Config, Island};
+use qvooth_core::date::Date;
+use qvooth_core::edit::TextBox;
+use qvooth_core::feeds::{Town, Weather};
+use qvooth_core::ics::Event;
+use qvooth_core::release::{Release, Version};
+use qvooth_core::stash::{Sort, Stash};
+use qvooth_core::store::{OwnEvent, ScreenTime, Todo};
+use qvooth_core::tasks::Task;
+use qvooth_core::usage::Plan;
+use qvooth_platform as os;
+use qvooth_platform::image::Pixels;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
@@ -220,7 +220,7 @@ pub enum Act {
     Tray(usize),
     TrayMenu(usize),
     Download(Download, String),
-    Pref(qvoosth_downloads::Pref),
+    Pref(qvooth_downloads::Pref),
     PickFolder,
     Wallpaper(String),
     ScreenDay(i64),
@@ -419,9 +419,9 @@ pub struct State {
     pub found: crate::jobs::Found,
     pub github: Vec<(Date, u8, u32)>,
     /// Wireless devices; `None` before the first reading, `Some(None)` when it failed.
-    pub devices: Option<Option<Vec<qvoosth_core::devices::Device>>>,
-    pub downloads: Vec<qvoosth_downloads::Row>,
-    pub prefs: Option<qvoosth_downloads::Prefs>,
+    pub devices: Option<Option<Vec<qvooth_core::devices::Device>>>,
+    pub downloads: Vec<qvooth_downloads::Row>,
+    pub prefs: Option<qvooth_downloads::Prefs>,
     /// Why there is no downloading here.
     pub no_downloads: Option<String>,
     /// Devices already said to be low.
@@ -458,7 +458,7 @@ pub struct State {
 
 impl State {
     pub fn new(cfg: Config, look: os::util::SystemLook) -> State {
-        let accent = qvoosth_core::color::rgb(0x7aa2f7);
+        let accent = qvooth_core::color::rgb(0x7aa2f7);
         let now = os::util::local_now();
         State {
             pal: Palette::new(true, accent, cfg.look.tint),
@@ -547,7 +547,7 @@ impl State {
         Date::of(self.now)
     }
     pub fn h24(&self) -> bool {
-        use qvoosth_core::config::Clock;
+        use qvooth_core::config::Clock;
         match self.cfg.general.clock {
             Clock::Auto => self.look.h24,
             Clock::H24 => true,
@@ -555,7 +555,7 @@ impl State {
         }
     }
     pub fn clock(&self, minutes: i64) -> String {
-        qvoosth_core::date::clock(minutes, self.h24())
+        qvooth_core::date::clock(minutes, self.h24())
     }
     pub fn draft(&self, f: Field) -> &str {
         self.drafts.get(&f).map_or("", |t| t.text.as_str())
@@ -663,7 +663,7 @@ impl State {
     }
     /// How much is waiting in a program, for the number on its button.
     pub fn waiting(&self, id: &str) -> u32 {
-        let said = self.task(id).into_iter().flat_map(|t| &t.windows).filter_map(|h| self.wins.iter().find(|w| w.hwnd == *h)).map(|w| qvoosth_core::tasks::title_count(id, &w.title)).max().unwrap_or(0);
+        let said = self.task(id).into_iter().flat_map(|t| &t.windows).filter_map(|h| self.wins.iter().find(|w| w.hwnd == *h)).map(|w| qvooth_core::tasks::title_count(id, &w.title)).max().unwrap_or(0);
         if self.owner.get(&self.active).is_some_and(|a| a == id) {
             return said;
         }

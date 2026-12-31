@@ -351,7 +351,7 @@ pub struct Games {
     pub exes: Vec<String>,
 }
 
-/// Window animations; see the `qvoosth-anim` crate.
+/// Window animations; see the `qvooth-anim` crate.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Animations {
@@ -608,7 +608,7 @@ mod tests {
     use super::*;
     #[test]
     fn the_animations_are_read_back() {
-        let dir = std::env::temp_dir().join(format!("qvoosth-anim-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("qvooth-anim-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("config.toml");
         std::fs::write(&file, "[animations]\non = true\ngone = \"tv\"\nfold = \"nonsense\"\n").unwrap();
@@ -684,7 +684,7 @@ mod tests {
     }
     #[test]
     fn a_broken_file_is_kept() {
-        let p = std::env::temp_dir().join(format!("qvoosth-{}.toml", std::process::id()));
+        let p = std::env::temp_dir().join(format!("qvooth-{}.toml", std::process::id()));
         std::fs::write(&p, "[look\ntint = 0.5").unwrap();
         assert_eq!(Config::load(&p), Config::default());
         let copy = p.with_extension("broken.toml");

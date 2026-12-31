@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the film from nothing. Run it in the root of the repository, in Git Bash.
 set -e
-smooth=./target/release/qvoosth.exe
+smooth=./target/release/qvooth.exe
 mkdir -p film/art film/audio film/layers film/out
 [ -f film/audio/kv-pool.mp3 ] || { echo "The music is missing: see film/README.md"; exit 1; }
 
@@ -36,5 +36,5 @@ for i in 0 1 2; do python film/src/final.py $i 3 film/out; done
 for size in 4k hd; do
     printf "file '%s_%d.mp4'\n" $size 0 $size 1 $size 2 > film/out/$size.txt
     ffmpeg -y -v error -f concat -i film/out/$size.txt -i film/audio/master.wav \
-        -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -movflags +faststart -t 29.7 film/out/qvoosth-$size.mp4
+        -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -movflags +faststart -t 29.7 film/out/qvooth-$size.mp4
 done

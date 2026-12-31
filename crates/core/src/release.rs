@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::fmt;
 
 /// Where releases come from.
-pub const REPO: &str = "qviqliq/qvoosth";
+pub const REPO: &str = "qviqliq/qvooth";
 /// Nothing this program has a reason to be bigger than.
 pub const LARGEST: u64 = 64 << 20;
 
@@ -57,7 +57,7 @@ pub fn read(json: &str) -> Option<Release> {
     }
     let version = Version::parse(&text(&v, "tag_name"))?;
     // The file of a release that is the program carries its version in the name.
-    let name = format!("Qvoosth-Setup-{version}.exe");
+    let name = format!("Qvooth-Setup-{version}.exe");
     let file = v.get("assets")?.as_array()?.iter().find(|a| text(a, "name") == name)?;
     let digest = text(file, "digest").to_lowercase();
     let r = Release {
@@ -156,12 +156,12 @@ mod tests {
 
     fn answer(change: impl Fn(&mut Value)) -> Option<Release> {
         let mut v = serde_json::json!({
-            "tag_name": "v0.3.0", "draft": false, "prerelease": false, "html_url": "https://github.com/qviqliq/qvoosth/releases/tag/v0.3.0",
+            "tag_name": "v0.3.0", "draft": false, "prerelease": false, "html_url": "https://github.com/qviqliq/qvooth/releases/tag/v0.3.0",
             "body": "## New\r\n\r\n- **Updates** from the [program](https://x.y/z) itself,\r\n  with `notes`\r\n* Second\r\n\r\nThanks!\r\n",
             "assets": [{
-                "name": "Qvoosth-Setup-0.3.0.exe", "size": 3000000, "digest": "sha256:BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
-                "url": "https://api.github.com/repos/qviqliq/qvoosth/releases/assets/1",
-                "browser_download_url": "https://github.com/qviqliq/qvoosth/releases/download/v0.3.0/Qvoosth-Setup-0.3.0.exe",
+                "name": "Qvooth-Setup-0.3.0.exe", "size": 3000000, "digest": "sha256:BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
+                "url": "https://api.github.com/repos/qviqliq/qvooth/releases/assets/1",
+                "browser_download_url": "https://github.com/qviqliq/qvooth/releases/download/v0.3.0/Qvooth-Setup-0.3.0.exe",
             }],
         });
         change(&mut v);
@@ -189,12 +189,12 @@ mod tests {
     #[test]
     fn not_a_release() {
         assert_eq!(answer(|v| v["prerelease"] = true.into()), None);
-        assert_eq!(answer(|v| v["assets"][0]["name"] = "qvoosth-arm64.exe".into()), None);
+        assert_eq!(answer(|v| v["assets"][0]["name"] = "qvooth-arm64.exe".into()), None);
         assert_eq!(answer(|v| v["assets"][0]["digest"] = Value::Null), None);
         assert_eq!(answer(|v| v["assets"][0]["digest"] = "sha256:12".into()), None);
         assert_eq!(answer(|v| v["assets"][0]["size"] = (1u64 << 40).into()), None);
-        assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "https://github.com/qviqliq/qvoosth-shell/releases/download/v0.3.0/Qvoosth-Setup-0.3.0.exe".into()), None);
-        assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "http://github.com/qviqliq/qvoosth/releases/download/v0.3.0/Qvoosth-Setup-0.3.0.exe".into()), None);
+        assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "https://github.com/qviqliq/qvooth-shell/releases/download/v0.3.0/Qvooth-Setup-0.3.0.exe".into()), None);
+        assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "http://github.com/qviqliq/qvooth/releases/download/v0.3.0/Qvooth-Setup-0.3.0.exe".into()), None);
         assert_eq!(read(r#"{"message": "Not Found"}"#), None);
     }
     #[test]

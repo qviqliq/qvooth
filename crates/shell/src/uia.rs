@@ -11,9 +11,9 @@ use crate::state::{Act, Field, What};
 use crate::surface::Place;
 use crate::ui::Role;
 use crate::win::{self, Ev};
-use qvoosth_core::config::Island;
-use qvoosth_core::Rect;
-use qvoosth_platform::util::{hwnd, id as handle};
+use qvooth_core::config::Island;
+use qvooth_core::Rect;
+use qvooth_platform::util::{hwnd, id as handle};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -163,7 +163,7 @@ pub fn announce(a: &App, text: &str) {
     if let Some(s) = a.screens.iter().find(|s| s.m.id == a.st.monitor) {
         let root: IRawElementProviderSimple = Root { win: s.input }.into();
         unsafe {
-            let _ = UiaRaiseNotificationEvent(&root, NotificationKind_Other, NotificationProcessing_ImportantMostRecent, &BSTR::from(text), &BSTR::from("qvoosth"));
+            let _ = UiaRaiseNotificationEvent(&root, NotificationKind_Other, NotificationProcessing_ImportantMostRecent, &BSTR::from(text), &BSTR::from("qvooth"));
         }
     }
 }
@@ -232,7 +232,7 @@ impl IRawElementProviderSimple_Impl for Root_Impl {
     }
     fn GetPropertyValue(&self, p: UIA_PROPERTY_ID) -> Result<VARIANT> {
         Ok(match p {
-            UIA_NamePropertyId => VARIANT::from(qvoosth_core::APP),
+            UIA_NamePropertyId => VARIANT::from(qvooth_core::APP),
             UIA_ControlTypePropertyId => VARIANT::from(UIA_PaneControlTypeId.0),
             UIA_IsKeyboardFocusablePropertyId => VARIANT::from(true),
             _ => VARIANT::default(),

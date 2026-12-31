@@ -1,4 +1,4 @@
-# Changing Qvoosth
+# Changing Qvooth
 
 Start with [docs/DESIGN.md](docs/DESIGN.md); it is short and says which rules must hold.
 
@@ -7,11 +7,11 @@ Start with [docs/DESIGN.md](docs/DESIGN.md); it is short and says which rules mu
 [Rust](https://rustup.rs) and the Visual Studio C++ build tools are all that is needed.
 
 ```
-cargo build -p qvoosth-shell --profile fast     builds in seconds, runs like the release
-target\fast\qvoosth.exe --try                   beside your taskbar, no keys taken
+cargo build -p qvooth-shell --profile fast     builds in seconds, runs like the release
+target\fast\qvooth.exe --try                   beside your taskbar, no keys taken
 ```
 
-Please use `--try` while working. If you do hide the taskbar and something goes wrong, `qvoosth --restore` brings it back.
+Please use `--try` while working. If you do hide the taskbar and something goes wrong, `qvooth --restore` brings it back.
 
 ## Before you send a change
 
@@ -22,7 +22,7 @@ cargo test --workspace
 ```
 
 - Logic belongs in `core`, with a test. A bug that can be tested gets a test that failed before the fix.
-- A change to a view comes with a picture: `qvoosth --render home out.png`, dark and light, and once with `pl`, since Polish texts are longer.
+- A change to a view comes with a picture: `qvooth --render home out.png`, dark and light, and once with `pl`, since Polish texts are longer.
 - Nothing may run while nothing happens. After a change to timers or animations, look at the processor time of an idle copy.
 - Anything near the taskbar must survive `taskkill /F` at any moment.
 - `unsafe` stays in `platform`, `compose` and the few window files of `shell`, close to the call that needs it.
@@ -37,13 +37,13 @@ cargo test --workspace
 2. Set the same version in `Cargo.toml`, and run `cargo check` so that `Cargo.lock` follows.
 3. Commit, then `git tag vx.y.z` and `git push origin main vx.y.z`.
 
-[The workflow](.github/workflows/release.yml) compares the three, tests, builds and publishes. Every copy of Qvoosth offers the new version within six hours,
+[The workflow](.github/workflows/release.yml) compares the three, tests, builds and publishes. Every copy of Qvooth offers the new version within six hours,
 so try the build before the tag. To take a release back, delete it on GitHub and publish a higher number: nobody goes back to a lower one.
 
 ## Reporting a problem
 
-Say which build of Windows you have (`winver`), how many screens and at what scaling, and whether it also happens with `--try`. If Qvoosth ended by itself,
-add `%LOCALAPPDATA%\Qvoosth\crash.txt`.
+Say which build of Windows you have (`winver`), how many screens and at what scaling, and whether it also happens with `--try`. If Qvooth ended by itself,
+add `%LOCALAPPDATA%\Qvooth\crash.txt`.
 
 ## Licence
 

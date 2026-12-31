@@ -1,7 +1,7 @@
 //! Notifications that other apps show.
 use crate::sqlite::Db;
 use crate::Post;
-use qvoosth_core::toast::{face, lines, Face};
+use qvooth_core::toast::{face, lines, Face};
 use std::collections::HashSet;
 use std::ffi::CStr;
 use std::path::Path;

@@ -8,12 +8,12 @@ use crate::ui::Role;
 use crate::uia::Ask;
 use crate::views::topic;
 use crate::win::{self, Button, Ev};
-use qvoosth_core::config::Island;
-use qvoosth_core::edit::{Move, TextBox};
-use qvoosth_core::i18n::tr;
-use qvoosth_core::layout::{drop_index, move_item};
-use qvoosth_core::{rect, Rect};
-use qvoosth_platform::{audio, clipboard, keys, util, wins};
+use qvooth_core::config::Island;
+use qvooth_core::edit::{Move, TextBox};
+use qvooth_core::i18n::tr;
+use qvooth_core::layout::{drop_index, move_item};
+use qvooth_core::{rect, Rect};
+use qvooth_platform::{audio, clipboard, keys, util, wins};
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -444,8 +444,8 @@ impl App {
                         }
                         let act = match (&spot.alt, slot) {
                             (Act::None, _) if self.is_island(n, slot) => Act::Open(What::Menu(Menu::Bar)),
-                            (Act::TrayMenu(i), _) if win::held(VK_SHIFT) => match self.st.tray.get(*i).map(qvoosth_platform::tray::owner_pid) {
-                                Some(p) if !qvoosth_platform::wins::is_shell(p) => Act::Open(What::Menu(Menu::Tray(p))),
+                            (Act::TrayMenu(i), _) if win::held(VK_SHIFT) => match self.st.tray.get(*i).map(qvooth_platform::tray::owner_pid) {
+                                Some(p) if !qvooth_platform::wins::is_shell(p) => Act::Open(What::Menu(Menu::Tray(p))),
                                 _ => spot.alt,
                             },
                             _ => spot.alt,
@@ -529,7 +529,7 @@ impl App {
                 for x in self.st.screens.iter_mut().filter(|x| x.monitor == *m) {
                     x.level = v;
                 }
-                let _ = self.to.light.send(qvoosth_platform::power::Cmd::Set(*m, v));
+                let _ = self.to.light.send(qvooth_platform::power::Cmd::Set(*m, v));
                 self.dirty |= topic::SOUND;
             }
             Slide::Seek => {
@@ -544,7 +544,7 @@ impl App {
     fn slide_end(&mut self, s: &Slide) {
         // A song is moved once, when the finger lifts.
         if let (Slide::Seek, Some(t)) = (s, &self.st.track) {
-            let _ = self.to.media.send(qvoosth_platform::media::Cmd::Seek(t.position));
+            let _ = self.to.media.send(qvooth_platform::media::Cmd::Seek(t.position));
         }
     }
 
@@ -618,7 +618,7 @@ impl App {
             }
             None => self.st.entry_name(&key),
         };
-        let from = qvoosth_core::rect(x, y, 1.0, 1.0);
+        let from = qvooth_core::rect(x, y, 1.0, 1.0);
         self.shown.tip = Some(Panel { what: What::Tip(name), monitor: self.screens[n].m.id, from });
         self.dirty |= topic::VIEW;
     }
@@ -1154,7 +1154,7 @@ impl App {
         let fits = |h: &isize| {
             let Some(w) = st.wins.iter().find(|w| w.hwnd == *h) else { return false };
             let app = st.owner.get(h).map(|o| st.app_name(o)).unwrap_or_default();
-            q.is_empty() || qvoosth_core::search::score(&q, &app).max(qvoosth_core::search::score(&q, &w.title)).is_some()
+            q.is_empty() || qvooth_core::search::score(&q, &app).max(qvooth_core::search::score(&q, &w.title)).is_some()
         };
         let v: Vec<isize> = self.switch_all.iter().filter(|h| fits(h)).copied().collect();
         self.st.switch = v;
@@ -1196,7 +1196,7 @@ impl App {
         }
     }
     pub fn dropped(&mut self, _h: isize, files: Vec<String>, text: Option<String>) {
-        use qvoosth_core::stash::StashKind;
+        use qvooth_core::stash::StashKind;
         // Programs and shortcuts let go over an island of one's own go onto it.
         let starts = |f: &String| [".lnk", ".exe", ".url"].iter().any(|e| f.to_lowercase().ends_with(e));
         let over = self.drag_at.take().and_then(|(n, x, y)| Some((n, self.group_at(n, x, y)?, x)));

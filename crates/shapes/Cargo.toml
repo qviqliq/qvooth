@@ -1,5 +1,5 @@
 [package]
-name = "qvoosth-shapes"
+name = "qvooth-shapes"
 description = "Colours, palettes taken from a wallpaper, and rectangles"
 version.workspace = true
 edition.workspace = true

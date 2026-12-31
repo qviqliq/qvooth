@@ -3,11 +3,11 @@
 //! start, everything goes back to how it was.
 use crate::jobs::{Link, Msg};
 use crate::{guard, win};
-use qvoosth_core::i18n::tr;
-use qvoosth_core::release::{self, Memory, Release, LARGEST, REPO};
-use qvoosth_core::store;
-use qvoosth_platform::util::{sha256, thread};
-use qvoosth_platform::web;
+use qvooth_core::i18n::tr;
+use qvooth_core::release::{self, Memory, Release, LARGEST, REPO};
+use qvooth_core::store;
+use qvooth_platform::util::{sha256, thread};
+use qvooth_platform::web;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -59,7 +59,7 @@ pub fn aside(exe: &Path) -> PathBuf {
 }
 
 /// GitHub shows a private repository only to those who have signed in, and `gh` has, if it is there.
-/// Qvoosth itself never sees a password or a token.
+/// Qvooth itself never sees a password or a token.
 fn gh(args: &[&str]) -> Option<Vec<u8>> {
     let out = Command::new("gh").arg("api").args(args).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output().ok()?;
     out.status.success().then_some(out.stdout)
@@ -119,14 +119,14 @@ fn replace(exe: &Path, bytes: &[u8], r: &Release, trial: bool) -> Result<(), Str
         f.sync_all()
     };
     // A folder that belongs to administrators, for example.
-    write().map_err(|e| format!("{} {e}", tr("Qvoosth cannot change its own file:")))?;
-    if says(&new).as_deref() != Some(&format!("{} {}", qvoosth_core::APP, r.version)) {
+    write().map_err(|e| format!("{} {e}", tr("Qvooth cannot change its own file:")))?;
+    if says(&new).as_deref() != Some(&format!("{} {}", qvooth_core::APP, r.version)) {
         let _ = std::fs::remove_file(&new);
         return Err(tr("The new version does not start on this computer").into());
     }
     // Windows lets a program that is running be renamed, but not overwritten.
     let swapped = std::fs::rename(exe, &old).and_then(|_| std::fs::rename(&new, exe).inspect_err(|_| drop(std::fs::rename(&old, exe))));
-    swapped.map_err(|e| format!("{} {e}", tr("Qvoosth cannot change its own file:")))?;
+    swapped.map_err(|e| format!("{} {e}", tr("Qvooth cannot change its own file:")))?;
     let mut c = Command::new(&old);
     c.args(["--handover", &std::process::id().to_string(), &r.version.to_string()]).args(trial.then_some("--try"));
     c.creation_flags(CREATE_NEW_PROCESS_GROUP.0 | DETACHED_PROCESS.0).spawn().map(drop).map_err(|e| {
@@ -164,10 +164,10 @@ fn wait(p: &mut Child, time: Duration) -> Option<bool> {
 /// and take its place again if it ends badly or never gets anywhere.
 pub fn hand_over(pid: u32, version: &str, args: &[String]) {
     if !guard::ended(pid, Duration::from_secs(20)) {
-        qvoosth_platform::wins::end(pid);
+        qvooth_platform::wins::end(pid);
     }
     let me = exe();
-    // qvoosth.old.exe → qvoosth.exe
+    // qvooth.old.exe → qvooth.exe
     let exe = me.with_extension("").with_extension("exe");
     if exe == me {
         return;
@@ -200,16 +200,16 @@ mod tests {
     use super::*;
     #[test]
     fn names_of_the_files() {
-        let exe = Path::new(r"C:\Some.folder\qvoosth.exe");
-        assert_eq!(new(exe), Path::new(r"C:\Some.folder\qvoosth.new.exe"));
+        let exe = Path::new(r"C:\Some.folder\qvooth.exe");
+        assert_eq!(new(exe), Path::new(r"C:\Some.folder\qvooth.new.exe"));
         assert_eq!(old(exe).with_extension("").with_extension("exe"), exe);
     }
     /// Something that is not the program must leave the running one alone.
     #[test]
     fn a_wrong_file_changes_nothing() {
-        let dir = std::env::temp_dir().join(format!("qvoosth-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("qvooth-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("qvoosth.exe");
+        let exe = dir.join("qvooth.exe");
         std::fs::write(&exe, "the old one").unwrap();
         let r = Release { version: release::Version(9, 9, 9), notes: vec![], url: String::new(), api: String::new(), size: 0, sum: String::new(), page: String::new() };
         assert!(replace(&exe, b"not a program", &r, false).is_err());

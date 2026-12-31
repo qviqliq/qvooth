@@ -33,6 +33,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $file = "Qvoosth-Setup-$env:VERSION.exe"
-          Copy-Item target\release\qvoosth.exe $file
-          gh release create $env:GITHUB_REF_NAME $file --title "Qvoosth $env:VERSION" --generate-notes
+          $file = "Qvooth-Setup-$env:VERSION.exe"
+          Copy-Item target\release\qvooth.exe $file
+          gh release create $env:GITHUB_REF_NAME $file --title "Qvooth $env:VERSION" --generate-notes

@@ -3,13 +3,13 @@ use super::bar::{island_name, island_title, limit, utc, MARKS};
 use super::welcome::mark;
 use crate::state::*;
 use crate::ui::*;
-use qvoosth_core::config::*;
-use qvoosth_downloads::Pref;
-use qvoosth_core::date::minutes;
-use qvoosth_core::i18n::{plural, tr};
-use qvoosth_core::release::Version;
-use qvoosth_core::usage::seats;
-use qvoosth_core::{rect, Rect};
+use qvooth_core::config::*;
+use qvooth_downloads::Pref;
+use qvooth_core::date::minutes;
+use qvooth_core::i18n::{plural, tr};
+use qvooth_core::release::Version;
+use qvooth_core::usage::seats;
+use qvooth_core::{rect, Rect};
 use std::rc::Rc;
 
 pub const W: f32 = 880.0;
@@ -42,7 +42,7 @@ pub fn draw(ui: &mut Ui, p: Page) {
     top.cut_left(8.0);
     mark(ui, top.cut_left(22.0).center(20.0, 20.0));
     top.cut_left(10.0);
-    ui.text(qvoosth_core::APP, top, 15.0, 600, c.text);
+    ui.text(qvooth_core::APP, top, 15.0, 600, c.text);
     nav.cut_top(6.0);
     for x in Page::ALL {
         let r = nav.cut_top(40.0).inset(0.0, 1.5);
@@ -399,7 +399,7 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle("Codex", tr("Reads what it writes down on this PC"), cfg.ai.codex, |c| c.ai.codex ^= true);
             for (i, s) in cfg.ai.sources.iter().enumerate() {
-                let name = if s.starts_with("https://") { short_url(s) } else { qvoosth_platform::util::file_stem(s) };
+                let name = if s.starts_with("https://") { short_url(s) } else { qvooth_platform::util::file_stem(s) };
                 let sub = match st.found.own.get(i) {
                     Some(0) => tr("No limits in there").to_string(),
                     Some(n) => plural(*n as u64, "account with limits", "accounts with limits", ["konto z limitami", "konta z limitami", "kont z limitami"]),
@@ -472,18 +472,18 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
             l.note(tr("GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
-            l.button(tr("Your data"), "", tr("Open folder"), Act::Url(qvoosth_platform::util::data_dir().to_string_lossy().into_owned()));
+            l.button(tr("Your data"), "", tr("Open folder"), Act::Url(qvooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::Downloads => downloading(l),
         Page::Animations => animating(l),
         Page::About => {
-            l.section(qvoosth_core::APP);
+            l.section(qvooth_core::APP);
             let u = &st.update;
             let title = format!("{} {}", tr("Version"), Version::own());
             let last = || u.looked.map_or(String::new(), |t| format!("{} {}", tr("looked at"), st.clock(minutes(t))));
             match (&u.stage, u.newer()) {
                 (Stage::Fetching(_) | Stage::Ready, _) => drop(l.row(&title, tr("Fetching the new version"), 0.0)),
-                (_, Some(r)) => l.button(&title, &tr("Qvoosth {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
+                (_, Some(r)) => l.button(&title, &tr("Qvooth {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
                 (Stage::Looking, _) => drop(l.row(&title, tr("Looking for a new version…"), 0.0)),
                 (Stage::Failed(e), _) => l.button(&title, e, tr("Look again"), Act::LookForUpdate),
                 (Stage::Rest, None) if u.looked.is_some() => l.button(&title, &format!("{} · {}", tr("This is the newest version"), last()), tr("Look again"), Act::LookForUpdate),
@@ -552,10 +552,10 @@ fn accent(l: &mut List) {
     for hex in choices.iter().rev() {
         let r = rect(x - 28.0, q.cy() - 13.0, 26.0, 26.0);
         x -= 31.0;
-        let col = qvoosth_core::color::Color::parse(hex).unwrap_or(st.accent);
+        let col = qvooth_core::color::Color::parse(hex).unwrap_or(st.accent);
         l.ui.p.circle(r.cx(), r.cy(), 10.0, col);
         if hex.is_empty() {
-            l.ui.center("A", r, 11.0, 600, qvoosth_core::color::rgb(0x101014));
+            l.ui.center("A", r, 11.0, 600, qvooth_core::color::rgb(0x101014));
         }
         if *hex == cur {
             l.ui.p.ring(r.cx(), r.cy(), 12.6, 1.8, 1.0, c.text, c.text);

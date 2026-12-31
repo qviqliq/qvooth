@@ -3,10 +3,10 @@
 use crate::icons::BIG;
 use crate::state::*;
 use crate::ui::*;
-use qvoosth_compose::{Align, TextStyle};
-use qvoosth_core::i18n::{plural, tr};
-use qvoosth_core::stash::{Sort, StashItem, StashKind};
-use qvoosth_core::{rect, Rect};
+use qvooth_compose::{Align, TextStyle};
+use qvooth_core::i18n::{plural, tr};
+use qvooth_core::stash::{Sort, StashItem, StashKind};
+use qvooth_core::{rect, Rect};
 
 const PAD: f32 = 18.0;
 const TOP: f32 = 44.0;
@@ -279,7 +279,7 @@ fn closer(ui: &mut Ui, i: &StashItem, a: Rect) {
         StashKind::Text(t) => match i.color() {
             Some(col) => {
                 ui.p.fill(a, 12.0, col);
-                let ink = if col.luminance() > 0.4 { qvoosth_core::color::Color::BLACK } else { qvoosth_core::color::Color::WHITE };
+                let ink = if col.luminance() > 0.4 { qvooth_core::color::Color::BLACK } else { qvooth_core::color::Color::WHITE };
                 ui.center(t.trim(), a, 22.0, 600, ink);
             }
             None if i.link().is_some() => {
@@ -324,7 +324,7 @@ fn closer(ui: &mut Ui, i: &StashItem, a: Rect) {
     }
 }
 /// A picture as large as fits, but a small one is not blown up much.
-fn framed(ui: &Ui, b: &qvoosth_compose::Bitmap, a: Rect) {
+fn framed(ui: &Ui, b: &qvooth_compose::Bitmap, a: Rect) {
     let (w, h) = (b.w as f32, b.h as f32);
     let k = (a.w / w).min(a.h / h).min(2.0);
     let r = a.center((w * k).round(), (h * k).round());
@@ -385,6 +385,6 @@ pub fn ago(st: &State, utc: i64) -> String {
         0..=59 => tr("now").into(),
         60..=3599 => format!("{} min", s / 60),
         3600..=86399 => format!("{} h", s / 3600),
-        _ => qvoosth_core::i18n::plural((s / 86400) as u64, "day", "days", ["dzień", "dni", "dni"]),
+        _ => qvooth_core::i18n::plural((s / 86400) as u64, "day", "days", ["dzień", "dni", "dni"]),
     }
 }

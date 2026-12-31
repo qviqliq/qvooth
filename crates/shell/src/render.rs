@@ -1,26 +1,26 @@
-//! Draws any view into a file, without touching the screen: `qvoosth --render home out.png`.
+//! Draws any view into a file, without touching the screen: `qvooth --render home out.png`.
 //! Used to look at the interface while working on it, and for the pictures in the docs.
 use crate::state::*;
 use crate::ui::*;
 use crate::{layout, views};
-use qvoosth_compose::{Bitmap, Gfx, Painter};
-use qvoosth_core::agents::{Agent, Phase};
-use qvoosth_core::color::{rgb, Color, Palette};
-use qvoosth_core::config::{Agents, Config, Island};
-use qvoosth_core::date::Date;
-use qvoosth_core::edit::TextBox;
-use qvoosth_core::feeds::{Sky, Town, Weather};
-use qvoosth_core::i18n::tr;
-use qvoosth_core::ics::Event;
-use qvoosth_core::release::{Note, Release, Version};
-use qvoosth_core::removal::{Entry, Remove};
-use qvoosth_core::stash::{Picture, Sort, StashKind};
-use qvoosth_core::store::{OwnEvent, Todo};
-use qvoosth_core::tasks::Task;
-use qvoosth_core::usage::{Plan, Window};
-use qvoosth_core::{rect, Rect};
-use qvoosth_platform as os;
-use qvoosth_platform::image::Pixels;
+use qvooth_compose::{Bitmap, Gfx, Painter};
+use qvooth_core::agents::{Agent, Phase};
+use qvooth_core::color::{rgb, Color, Palette};
+use qvooth_core::config::{Agents, Config, Island};
+use qvooth_core::date::Date;
+use qvooth_core::edit::TextBox;
+use qvooth_core::feeds::{Sky, Town, Weather};
+use qvooth_core::i18n::tr;
+use qvooth_core::ics::Event;
+use qvooth_core::release::{Note, Release, Version};
+use qvooth_core::removal::{Entry, Remove};
+use qvooth_core::stash::{Picture, Sort, StashKind};
+use qvooth_core::store::{OwnEvent, Todo};
+use qvooth_core::tasks::Task;
+use qvooth_core::usage::{Plan, Window};
+use qvooth_core::{rect, Rect};
+use qvooth_platform as os;
+use qvooth_platform::image::Pixels;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -35,8 +35,8 @@ pub fn run(args: &[String]) -> Result<()> {
         let _queue = CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA })?;
         let has = |f: &str| args.iter().any(|a| a == f);
         let val = |f: &str| args.iter().find_map(|a| a.strip_prefix(f)?.strip_prefix('='));
-        qvoosth_core::i18n::set_polish(has("pl"));
-        qvoosth_core::i18n::set_russian(has("ru"));
+        qvooth_core::i18n::set_polish(has("pl"));
+        qvooth_core::i18n::set_russian(has("ru"));
         let gfx = Gfx::new()?;
         let scale: f32 = val("scale").and_then(|s| s.parse().ok()).unwrap_or(1.0);
         let mut st = demo(!has("light"), val("wall"), val("accent").and_then(Color::parse));
@@ -51,9 +51,9 @@ pub fn run(args: &[String]) -> Result<()> {
             icons.insert(format!("{}{}", crate::icons::FACE, val("face").unwrap_or("")), picture("face"));
             let staged = || {
                 let mut st = demo(!has("light"), None, val("accent").and_then(Color::parse));
-                st.notes[0].face = val("face").map(|f| qvoosth_core::toast::Face { path: f.into(), round: true });
+                st.notes[0].face = val("face").map(|f| qvooth_core::toast::Face { path: f.into(), round: true });
                 if let Some(p) = val("cover").and_then(|p| os::image::load(p, 640).ok()) {
-                    let tint = qvoosth_core::color::accent(&p.rgba());
+                    let tint = qvooth_core::color::accent(&p.rgba());
                     st.cover = Some((Arc::new(p.clone()), Bitmap::new(p.w, p.h, p.bgra), tint));
                 }
                 st
@@ -93,14 +93,14 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             if name == "islands" {
                 if let Some(w) = st.wins.iter().find(|w| w.hwnd == 61).cloned() {
                     let id = w.aumid.clone();
-                    st.notes = (0..3).map(|n| qvoosth_platform::notify::Note { id: n, app: String::new(), aumid: id.clone(), title: "a".into(), body: String::new(), at: 1, face: None }).collect();
+                    st.notes = (0..3).map(|n| qvooth_platform::notify::Note { id: n, app: String::new(), aumid: id.clone(), title: "a".into(), body: String::new(), at: 1, face: None }).collect();
                 }
             }
             if name == "islands-moved" {
                 st.cfg.bar.groups[0].rotate_right(1);
             }
             st.cfg.bar.folded = [name == "islands-folded" || name == "islands-shut", name == "islands-shut", false, false];
-            let device = |name: &str, kind: &str, percent| qvoosth_core::devices::Device { name: name.into(), kind: kind.into(), percent, connected: true, ..Default::default() };
+            let device = |name: &str, kind: &str, percent| qvooth_core::devices::Device { name: name.into(), kind: kind.into(), percent, connected: true, ..Default::default() };
             st.devices = Some(Some(vec![device("Mouse", "mouse", 63), device("Headset", "headset", 18)]));
             return Some(vec![]);
         }
@@ -168,7 +168,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "quick" => What::Quick(Quick::Main),
         "wifi" => What::Quick(Quick::Wifi),
         "downloads" => {
-            use qvoosth_downloads::{Row, State as S};
+            use qvooth_downloads::{Row, State as S};
             let row = |name: &str, state: S, done: u64, size: u64, speed: u64| Row { id: name.into(), name: name.into(), state, done, size: Some(size), speed, path: Default::default() };
             st.downloads = vec![
                 row("ubuntu-26.04-desktop-amd64.iso", S::Asking, 0, 6_114_000_000, 0),
@@ -192,7 +192,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "welcome2" => What::Welcome(2),
         _ => match name.split_once('-') {
             Some(("settings", p)) => {
-                st.prefs = Some(qvoosth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true });
+                st.prefs = Some(qvooth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true });
                 What::Settings(page(p)?)
             }
             Some(("widget", i)) => What::Widget(island(i)?),
@@ -360,7 +360,7 @@ fn new_version(newer: bool) -> Update {
     let item = |t: &str| Note::Item(t.into());
     let notes = vec![
         Note::Head("New".into()),
-        item("Qvoosth updates itself: the pill tells when there is a new version, one click brings it."),
+        item("Qvooth updates itself: the pill tells when there is a new version, one click brings it."),
         item("Windows can be moved to another screen by dragging their preview."),
         Note::Head("Better".into()),
         item("Alt+Tab lays windows out wider than tall."),
@@ -493,7 +493,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
                 st.cfg.bar.order.retain(|i| *i != Island::Wallpaper);
             }
             None => {
-                st.accent = qvoosth_core::color::accent(&p.rgba()).unwrap_or(st.accent);
+                st.accent = qvooth_core::color::accent(&p.rgba()).unwrap_or(st.accent);
                 p.blur(9);
             }
         }
@@ -547,7 +547,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         }
     }
     let cover = Arc::new(Pixels { w: 96, h: 96, bgra: cover });
-    let tint = qvoosth_core::color::accent(&cover.rgba());
+    let tint = qvooth_core::color::accent(&cover.rgba());
     st.cover = Some((cover.clone(), Bitmap::new(96, 96, cover.bgra.clone()), tint));
     st.track = Some(os::media::Track {
         app: "MSEdge".into(),

@@ -94,7 +94,7 @@ fn chance(n: u32) -> f32 {
     ((n ^ (n >> 13)) % 10_000) as f32 / 10_000.0
 }
 
-pub use qvoosth_core::config::{Fold, Gone};
+pub use qvooth_core::config::{Fold, Gone};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {

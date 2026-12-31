@@ -7,13 +7,14 @@ mod shot;
 mod stage;
 
 use effects::Effect;
-use qvoosth_core::config::{Animations, Pace};
+use qvooth_core::config::{Animations, Pace};
 use std::cell::RefCell;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use windows::core::w;
 use windows::Win32::Foundation::*;
+use windows::Win32::System::Registry::{RegDeleteKeyValueW, HKEY_CURRENT_USER};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::*;
@@ -54,20 +55,24 @@ impl Animator {
     }
 }
 
-/// Asks the copy that used to run as its own program to leave. True if there was one.
+/// Asks a copy that runs as its own program to leave, under either of its names. True if there was one.
 pub fn retire_standalone() -> bool {
-    unsafe {
-        let Ok(window) = FindWindowW(w!("QvoosthMotion"), None) else { return false };
-        let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
-        for _ in 0..100 {
-            if !IsWindow(Some(window)).as_bool() {
-                break;
+    let mut any = false;
+    for name in [w!("QvoothMotion"), w!("QvoosthMotion")] {
+        unsafe {
+            let Ok(window) = FindWindowW(name, None) else { continue };
+            let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
+            for _ in 0..100 {
+                if !IsWindow(Some(window)).as_bool() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(30));
             }
-            std::thread::sleep(std::time::Duration::from_millis(30));
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, w!(r"Software\Microsoft\Windows\CurrentVersion\Run"), name);
+            any = true;
         }
-        let _ = windows::Win32::System::Registry::RegDeleteKeyValueW(windows::Win32::System::Registry::HKEY_CURRENT_USER, w!(r"Software\Microsoft\Windows\CurrentVersion\Run"), w!("QvoosthMotion"));
-        true
     }
+    any
 }
 
 struct Watch {

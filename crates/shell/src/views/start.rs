@@ -1,8 +1,8 @@
 //! Start and search are one panel: typing turns the first into the second.
 use crate::state::*;
 use crate::ui::*;
-use qvoosth_core::i18n::tr;
-use qvoosth_core::{rect, Rect};
+use qvooth_core::i18n::tr;
+use qvooth_core::{rect, Rect};
 
 const PAD: f32 = 18.0;
 const COLS: usize = 6;
@@ -21,7 +21,7 @@ pub fn pinned(st: &State) -> Vec<String> {
     }
 }
 /// The apps listed below the pins.
-fn listed(st: &State) -> &[qvoosth_platform::apps::App] {
+fn listed(st: &State) -> &[qvooth_platform::apps::App] {
     if st.cfg.search.all_apps {
         &st.apps
     } else {

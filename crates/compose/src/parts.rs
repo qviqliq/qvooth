@@ -3,9 +3,9 @@
 use crate::gfx::{Gfx, Layer};
 use crate::glass::{fade, go, put, span, ui_color};
 use crate::painter::TextStyle;
-use qvoosth_motion::Spring;
-use qvoosth_shapes::color::Color;
-use qvoosth_shapes::{rect, Rect};
+use qvooth_motion::Spring;
+use qvooth_shapes::color::Color;
+use qvooth_shapes::{rect, Rect};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;

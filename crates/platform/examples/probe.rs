@@ -1,5 +1,5 @@
-//! Print what the modules see. `cargo run -p qvoosth-platform --example probe -- wins apps`
-use qvoosth_platform::*;
+//! Print what the modules see. `cargo run -p qvooth-platform --example probe -- wins apps`
+use qvooth_platform::*;
 use std::time::Instant;
 fn show<T: std::fmt::Debug>(what: &'static str) -> Post<T> {
     std::sync::Arc::new(move |v| println!("{what}: {v:?}"))
@@ -103,7 +103,7 @@ fn main() {
                 wait(2500);
             }
             "files" => {
-                for q in ["qvoosth", "zdj", "pdf"] {
+                for q in ["qvooth", "zdj", "pdf"] {
                     let t = Instant::now();
                     let r = files::search(q, 8);
                     println!("{q}: {:?} in {:?}", r.map(|v| v.len()), t.elapsed());
@@ -131,7 +131,7 @@ fn main() {
                     println!("{f}");
                 }
                 let mut x = wallpaper::pixels(&p, 320, 180);
-                println!("accent {:?}", qvoosth_core::color::accent(&x.rgba()).map(|c| c.hex()));
+                println!("accent {:?}", qvooth_core::color::accent(&x.rgba()).map(|c| c.hex()));
                 x.blur(8);
                 println!("{} choices", wallpaper::choices(60).len());
             }

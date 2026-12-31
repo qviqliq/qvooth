@@ -20,7 +20,7 @@ pub mod tasks;
 pub mod toast;
 pub mod usage;
 
-pub use qvoosth_shapes::{color, geom, rect, Rect};
+pub use qvooth_shapes::{color, geom, rect, Rect};
 
 /// The one place the product name lives.
-pub const APP: &str = "Qvoosth";
+pub const APP: &str = "Qvooth";

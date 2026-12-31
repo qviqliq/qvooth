@@ -35,13 +35,13 @@ pub fn take(p: PWSTR) -> String {
     }
 }
 
-/// `%LOCALAPPDATA%\Qvoosth`, or `QVOOSTH_HOME` for tests and portable use.
+/// `%LOCALAPPDATA%\Qvooth`, or `QVOOTH_HOME` for tests and portable use.
 pub fn data_dir() -> PathBuf {
-    if let Some(p) = std::env::var_os("QVOOSTH_HOME") {
+    if let Some(p) = std::env::var_os("QVOOTH_HOME") {
         return p.into();
     }
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join(qvoosth_core::APP)
+    base.join(qvooth_core::APP)
 }
 
 pub fn now() -> i64 {

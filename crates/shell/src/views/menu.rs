@@ -2,12 +2,12 @@
 use crate::search;
 use crate::state::*;
 use crate::ui::*;
-use qvoosth_compose::painter::Shared;
-use qvoosth_core::config::{Config, Island};
-use qvoosth_core::i18n::tr;
-use qvoosth_core::rect;
-use qvoosth_core::removal::{self, Remove};
-use qvoosth_core::stash::StashKind;
+use qvooth_compose::painter::Shared;
+use qvooth_core::config::{Config, Island};
+use qvooth_core::i18n::tr;
+use qvooth_core::rect;
+use qvooth_core::removal::{self, Remove};
+use qvooth_core::stash::StashKind;
 
 struct Item {
     glyph: char,
@@ -60,7 +60,7 @@ fn items(st: &State, m: &Menu) -> Vec<Option<Item>> {
                 let many = t.is_some_and(|t| t.windows.len() > 1);
                 v.push(i(g::CLOSE, if many { tr("Close all windows") } else { tr("Close") }, Act::CloseApp(id.clone())));
                 // Explorer is also the desktop.
-                if !id.eq_ignore_ascii_case(qvoosth_core::tasks::EXPLORER) {
+                if !id.eq_ignore_ascii_case(qvooth_core::tasks::EXPLORER) {
                     v.push(bad(g::STOP, tr("End task"), Act::EndTask(id.clone())));
                 }
             }
@@ -89,7 +89,7 @@ fn items(st: &State, m: &Menu) -> Vec<Option<Item>> {
         Menu::Bar => {
             let mut v = vec![];
             if st.update.newer().is_some() {
-                v = vec![i(g::DOWNLOAD, tr("Update Qvoosth"), Act::Open(What::Update)), None];
+                v = vec![i(g::DOWNLOAD, tr("Update Qvooth"), Act::Open(What::Update)), None];
             }
             v.extend([
                 i(g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::General))),

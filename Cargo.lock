@@ -3228,37 +3228,37 @@ dependencies = [
 ]
 
 [[package]]
-name = "qvoosth-anim"
-version = "1.9.1"
+name = "qvooth-anim"
+version = "1.10.0"
 dependencies = [
- "qvoosth-core",
+ "qvooth-core",
  "windows 0.62.2",
 ]
 
 [[package]]
-name = "qvoosth-compose"
-version = "1.9.1"
+name = "qvooth-compose"
+version = "1.10.0"
 dependencies = [
- "qvoosth-motion",
- "qvoosth-shapes",
+ "qvooth-motion",
+ "qvooth-shapes",
  "windows 0.62.2",
  "windows-core 0.62.2",
  "windows-numerics",
 ]
 
 [[package]]
-name = "qvoosth-core"
-version = "1.9.1"
+name = "qvooth-core"
+version = "1.10.0"
 dependencies = [
- "qvoosth-shapes",
+ "qvooth-shapes",
  "serde",
  "serde_json",
  "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
-name = "qvoosth-downloads"
-version = "1.9.1"
+name = "qvooth-downloads"
+version = "1.10.0"
 dependencies = [
  "prism-core",
  "prism-engine",
@@ -3271,37 +3271,37 @@ dependencies = [
 ]
 
 [[package]]
-name = "qvoosth-motion"
-version = "1.9.1"
+name = "qvooth-motion"
+version = "1.10.0"
 
 [[package]]
-name = "qvoosth-platform"
-version = "1.9.1"
+name = "qvooth-platform"
+version = "1.10.0"
 dependencies = [
- "qvoosth-core",
+ "qvooth-core",
  "windows 0.62.2",
  "windows-collections",
  "windows-core 0.62.2",
 ]
 
 [[package]]
-name = "qvoosth-shapes"
-version = "1.9.1"
+name = "qvooth-shapes"
+version = "1.10.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "qvoosth-shell"
-version = "1.9.1"
+name = "qvooth-shell"
+version = "1.10.0"
 dependencies = [
  "batteryhub",
- "qvoosth-anim",
- "qvoosth-compose",
- "qvoosth-core",
- "qvoosth-downloads",
- "qvoosth-motion",
- "qvoosth-platform",
+ "qvooth-anim",
+ "qvooth-compose",
+ "qvooth-core",
+ "qvooth-downloads",
+ "qvooth-motion",
+ "qvooth-platform",
  "serde_json",
  "windows 0.62.2",
  "windows-core 0.62.2",

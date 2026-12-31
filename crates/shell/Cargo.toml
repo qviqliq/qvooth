@@ -1,5 +1,5 @@
 [package]
-name = "qvoosth-shell"
+name = "qvooth-shell"
 description = "A shell for Windows 11: a floating bar of glass islands and a pill that turns into whatever you need"
 version.workspace = true
 edition.workspace = true
@@ -8,16 +8,16 @@ authors.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "qvoosth"
+name = "qvooth"
 path = "src/main.rs"
 
 [dependencies]
-qvoosth-core.workspace = true
-qvoosth-motion.workspace = true
-qvoosth-anim.workspace = true
-qvoosth-compose.workspace = true
-qvoosth-platform.workspace = true
-qvoosth-downloads = { path = "../downloads" }
+qvooth-core.workspace = true
+qvooth-motion.workspace = true
+qvooth-anim.workspace = true
+qvooth-compose.workspace = true
+qvooth-platform.workspace = true
+qvooth-downloads = { path = "../downloads" }
 serde_json.workspace = true
 # Reads the batteries of wireless devices; BatteryHub, GPL-3.0-or-later.
 batteryhub = { path = "../../batteryhub" }

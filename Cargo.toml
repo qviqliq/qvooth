@@ -4,19 +4,19 @@ members = ["crates/*"]
 exclude = ["batteryhub"]
 
 [workspace.package]
-version = "1.9.1"
+version = "1.10.0"
 edition = "2021"
 rust-version = "1.90"
 license = "GPL-3.0-only"
 authors = ["Smooth contributors"]
 
 [workspace.dependencies]
-qvoosth-shapes = { path = "crates/shapes" }
-qvoosth-core = { path = "crates/core" }
-qvoosth-motion = { path = "crates/motion" }
-qvoosth-anim = { path = "crates/anim" }
-qvoosth-compose = { path = "crates/compose" }
-qvoosth-platform = { path = "crates/platform" }
+qvooth-shapes = { path = "crates/shapes" }
+qvooth-core = { path = "crates/core" }
+qvooth-motion = { path = "crates/motion" }
+qvooth-anim = { path = "crates/anim" }
+qvooth-compose = { path = "crates/compose" }
+qvooth-platform = { path = "crates/platform" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 toml = "0.9"
@@ -74,6 +74,6 @@ incremental = true
 unrar = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 
 # The download engine and everything under it is built for speed, as Prism builds it;
-# Qvoosth's own code stays small.
+# Qvooth's own code stays small.
 [profile.release.package."*"]
 opt-level = 3

@@ -1,6 +1,6 @@
 [package]
-name = "qvoosth-core"
-description = "Configuration, layout and logic of the Qvoosth shell, free of OS code"
+name = "qvooth-core"
+description = "Configuration, layout and logic of the Qvooth shell, free of OS code"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
-qvoosth-shapes.workspace = true
+qvooth-shapes.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

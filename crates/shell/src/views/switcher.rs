@@ -1,8 +1,8 @@
 //! Alt+Tab: live pictures of every window, numbered, filtered by typing.
 use crate::state::*;
 use crate::ui::*;
-use qvoosth_core::i18n::tr;
-use qvoosth_core::rect;
+use qvooth_core::i18n::tr;
+use qvooth_core::rect;
 
 const PAD: f32 = 16.0;
 const HEAD: f32 = 32.0;
