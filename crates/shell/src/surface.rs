@@ -3,14 +3,14 @@
 use crate::state::{Field, State, What};
 use crate::ui::{draw_sprite, Ctx, Drawn, Out, Spot, Sprite, Ui};
 use crate::views;
-use smooth_compose::glass::{fade, go, scale, zoom};
-use smooth_compose::parts::{glide, soft_edges, Caret, Frame, Lens, Marquee, Wave};
-use smooth_compose::play;
-use smooth_compose::{Gfx, Glass, GlassStyle, Layer, Shape};
-use smooth_core::color::Color;
-use smooth_core::config::Edge;
-use smooth_core::{rect, Rect};
-use smooth_motion::{Motion, Spring};
+use qvoosth_compose::glass::{fade, go, scale, zoom};
+use qvoosth_compose::parts::{glide, soft_edges, Caret, Frame, Lens, Marquee, Wave};
+use qvoosth_compose::play;
+use qvoosth_compose::{Gfx, Glass, GlassStyle, Layer, Shape};
+use qvoosth_core::color::Color;
+use qvoosth_core::config::Edge;
+use qvoosth_core::{rect, Rect};
+use qvoosth_motion::{Motion, Spring};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -74,7 +74,7 @@ impl Body {
         let hover = Frame::new(cx.gfx, (a.w, total * k), 0.0, cx.st.pal.glow)?;
         scroller.Children()?.InsertAtTop(&hover.visual)?;
         let thumb = c.CreateSpriteVisual()?;
-        thumb.SetBrush(&c.CreateColorBrushWithColor(smooth_compose::glass::ui_color(cx.st.pal.faint))?)?;
+        thumb.SetBrush(&c.CreateColorBrushWithColor(qvoosth_compose::glass::ui_color(cx.st.pal.faint))?)?;
         thumb.SetOpacity(0.0)?;
         clip.Children()?.InsertAtTop(&thumb)?;
         host.Children()?.InsertAtTop(&clip)?;
@@ -191,7 +191,7 @@ impl Body {
         for (t, v) in [(0.1, 1.0), (0.6, 1.0), (1.0, 0.0)] {
             a.InsertKeyFrame(t, v)?;
         }
-        a.SetDuration(smooth_compose::glass::span(Duration::from_millis(900)))?;
+        a.SetDuration(qvoosth_compose::glass::span(Duration::from_millis(900)))?;
         self.thumb.StartAnimation(h!("Opacity"), &a)
     }
 }

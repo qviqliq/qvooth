@@ -1,5 +1,5 @@
 [package]
-name = "smooth-shell"
+name = "qvoosth-shell"
 description = "A shell for Windows 11: a floating bar of glass islands and a pill that turns into whatever you need"
 version.workspace = true
 edition.workspace = true
@@ -8,15 +8,15 @@ authors.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "smooth"
+name = "qvoosth"
 path = "src/main.rs"
 
 [dependencies]
-smooth-core.workspace = true
-smooth-motion.workspace = true
-smooth-compose.workspace = true
-smooth-platform.workspace = true
-smooth-downloads = { path = "../downloads" }
+qvoosth-core.workspace = true
+qvoosth-motion.workspace = true
+qvoosth-compose.workspace = true
+qvoosth-platform.workspace = true
+qvoosth-downloads = { path = "../downloads" }
 serde_json.workspace = true
 # Reads the batteries of wireless devices; BatteryHub, GPL-3.0-or-later.
 batteryhub = { path = "../../batteryhub" }

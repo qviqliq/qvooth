@@ -5,13 +5,13 @@ use crate::overlay::{grows_from, Slot};
 use crate::state::*;
 use crate::surface::{Poke, STEP};
 use crate::views::topic;
-use smooth_core::edit::TextBox;
-use smooth_core::i18n::tr;
-use smooth_core::removal::Remove;
-use smooth_core::stash::StashKind;
-use smooth_core::store::{OwnEvent, Todo};
-use smooth_core::{quickadd, Rect};
-use smooth_platform::{apps, audio, clipboard, media, net, nightlight, notify, power, taskbar, tray, util, wallpaper, wins};
+use qvoosth_core::edit::TextBox;
+use qvoosth_core::i18n::tr;
+use qvoosth_core::removal::Remove;
+use qvoosth_core::stash::StashKind;
+use qvoosth_core::store::{OwnEvent, Todo};
+use qvoosth_core::{quickadd, Rect};
+use qvoosth_platform::{apps, audio, clipboard, media, net, nightlight, notify, power, taskbar, tray, util, wallpaper, wins};
 use std::time::{Duration, Instant};
 
 /// Where an action was started.
@@ -49,7 +49,7 @@ impl App {
                 if self.is_open(&w, at.monitor) && !self.soft {
                     self.close(true)
                 } else {
-                    let from = matches!(w, What::Widget(smooth_core::config::Island::Apps)).then_some(at.from);
+                    let from = matches!(w, What::Widget(qvoosth_core::config::Island::Apps)).then_some(at.from);
                     self.open(w, Some(at.monitor), from)
                 }
             }
@@ -194,7 +194,7 @@ impl App {
                     self.st.toast = None;
                     self.dirty |= topic::NOTES;
                 }
-                if let Some(link) = smooth_platform::agents::root().and_then(|r| smooth_platform::agents::link(&r, &id)) {
+                if let Some(link) = qvoosth_platform::agents::root().and_then(|r| qvoosth_platform::agents::link(&r, &id)) {
                     self.act(Act::Url(link), at);
                 }
             }
@@ -615,7 +615,7 @@ impl App {
     }
 
     /// The colour under the pointer, and the click that takes it.
-    pub fn picked(&mut self, p: Option<(smooth_core::color::Color, i32, i32, bool)>) {
+    pub fn picked(&mut self, p: Option<(qvoosth_core::color::Color, i32, i32, bool)>) {
         self.shown.tip = None;
         self.dirty |= topic::VIEW;
         let Some((c, _, _, taken)) = p else { return };

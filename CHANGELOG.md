@@ -1,7 +1,7 @@
 # Changes
 
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
-those who use Smooth: what they will notice, in plain words.
+those who use Qvoosth: what they will notice, in plain words.
 
 ## 0.4.1
 
@@ -12,7 +12,7 @@ those who use Smooth: what they will notice, in plain words.
 - Icons of programs in the background stay in the list. Some of them, Proton VPN for one, were gone after a moment.
 - Windows of programs that run as administrator come back when you click them on the bar.
 - Pins keep the order they have on the Windows taskbar, also when some of the programs are open already.
-- Smooth no longer closes right after its start on some versions of Windows when there are a few notifications.
+- Qvoosth no longer closes right after its start on some versions of Windows when there are a few notifications.
 - The bar no longer waits for the Windows taskbar to answer. That could make it hang, most of all on older versions of Windows 11.
 - Events that repeat every month show all their dates, and "the second Tuesday" or "the last working day" are understood.
 
@@ -64,7 +64,7 @@ The first version to download, and the first that can replace itself with the ne
 
 ### New
 
-- Smooth looks for new versions. The pill says when there is one, a click shows what is new, and one more click brings it. If the
+- Qvoosth looks for new versions. The pill says when there is one, a click shows what is new, and one more click brings it. If the
   new version does not start, the old one takes its place again.
 - Windows can be moved by dragging their preview out of the bar, also to another screen.
 - The agents of T3 Code can speak up in the pill when they need an answer. It is off until you switch it on under Notifications.

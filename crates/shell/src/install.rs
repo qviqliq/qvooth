@@ -1,17 +1,17 @@
 //! Everything written outside the data folder: starting with Windows, the installed copy, and
 //! the connection to Claude Code. All of it belongs to the current user and can be undone.
 use crate::win::{call, Call};
-use smooth_core::i18n::tr;
-use smooth_core::store::write_atomic;
-use smooth_core::APP;
-use smooth_platform::{apps, taskbar, util};
+use qvoosth_core::i18n::tr;
+use qvoosth_core::store::write_atomic;
+use qvoosth_core::APP;
+use qvoosth_platform::{apps, taskbar, util};
 use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 use windows::core::{w, Error, HSTRING};
-use windows::Win32::Foundation::E_FAIL;
+use windows::Win32::Foundation::{E_FAIL, LPARAM, WPARAM};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
@@ -22,7 +22,7 @@ type Done = windows::core::Result<()>;
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Task Manager's switch for it.
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Smooth";
+const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Qvoosth";
 
 fn exe() -> PathBuf {
     std::env::current_exe().unwrap_or_default()
@@ -64,7 +64,7 @@ fn schtasks(args: &[&str]) -> bool {
 fn register(file: &Path) -> bool {
     let var = |v| std::env::var(v).unwrap_or_default();
     let xml = task_xml(&format!("{}\\{}", var("USERDOMAIN"), var("USERNAME")), &file.to_string_lossy());
-    let at = std::env::temp_dir().join(format!("smooth-task-{}.xml", std::process::id()));
+    let at = std::env::temp_dir().join(format!("qvoosth-task-{}.xml", std::process::id()));
     // The tool reads UTF-16.
     let bytes: Vec<u8> = std::iter::once(0xFEFF).chain(xml.encode_utf16()).flat_map(u16::to_le_bytes).collect();
     let done = std::fs::write(&at, bytes).is_ok() && schtasks(&["/create", "/tn", APP, "/xml", &at.to_string_lossy(), "/f"]);
@@ -97,10 +97,10 @@ fn folder(var: &str, rest: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(var).unwrap_or_default()).join(rest)
 }
 fn home() -> PathBuf {
-    folder("LOCALAPPDATA", r"Programs\Smooth")
+    folder("LOCALAPPDATA", r"Programs\Qvoosth")
 }
 fn shortcut() -> PathBuf {
-    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Smooth.lnk")
+    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Qvoosth.lnk")
 }
 
 /// Ask the running copy to leave, and wait until its file is free.
@@ -112,7 +112,7 @@ fn stop(file: &Path) -> Done {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    Err(wrong(tr("Smooth is still running")))
+    Err(wrong(tr("Qvoosth is still running")))
 }
 
 /// Whether this file was given out as the installer.
@@ -121,11 +121,101 @@ pub fn is_setup() -> bool {
     file.file_stem().is_some_and(|n| n.to_string_lossy().to_lowercase().contains("setup")) && file.parent() != Some(home().as_path())
 }
 
+/// The name the program had before. What was kept under it is taken over when this one is installed.
+const BEFORE: &str = "Smooth";
+
+fn adopt() -> Done {
+    if std::env::var_os("QVOOSTH_HOME").is_some() {
+        return Ok(());
+    }
+    let data = folder("LOCALAPPDATA", BEFORE);
+    let program = folder("LOCALAPPDATA", r"Programs").join(BEFORE);
+    if !data.exists() && !program.exists() {
+        return Ok(());
+    }
+    quit_before(&data);
+    let new = util::data_dir();
+    if data.is_dir() && !new.join("config.toml").exists() {
+        let _ = std::fs::remove_dir(&new);
+        if std::fs::rename(&data, &new).is_err() {
+            copy_all(&data, &new).map_err(wrong)?;
+        }
+        repoint(&new, &data);
+    }
+    let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, BEFORE).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
+    let task = schtasks(&["/query", "/tn", BEFORE]);
+    let started = (!off && util::reg_text(HKEY_CURRENT_USER, RUN, BEFORE).is_some()) || task;
+    if task {
+        schtasks(&["/delete", "/tn", BEFORE, "/f"]);
+    }
+    util::reg_delete(HKEY_CURRENT_USER, APPROVED, BEFORE);
+    util::reg_delete(HKEY_CURRENT_USER, RUN, BEFORE);
+    util::reg_delete_tree(HKEY_CURRENT_USER, &format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{BEFORE}"));
+    let _ = std::fs::remove_file(folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs").join(format!("{BEFORE}.lnk")));
+    // A browser may still run a copy to talk to; then the file stays until the next install.
+    for name in ["smooth.exe", "smooth.old.exe", "smooth.new.exe"] {
+        let _ = std::fs::remove_file(program.join(name));
+    }
+    let _ = std::fs::remove_dir(&program);
+    if started {
+        start_with_windows(true, &home().join("qvoosth.exe"))?;
+    }
+    Ok(())
+}
+
+/// Ask a copy under the old name to leave, and wait until it has.
+fn quit_before(data: &Path) {
+    unsafe {
+        let title = HSTRING::from(data.as_os_str());
+        let Ok(h) = FindWindowW(w!("SmoothShellHost"), &title) else { return };
+        let mut pid = 0;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let _ = PostMessageW(Some(h), RegisterWindowMessageW(w!("SmoothShellCall")), WPARAM(Call::Quit as usize), LPARAM(0));
+        crate::guard::ended(pid, Duration::from_secs(10));
+    }
+}
+
+fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for f in std::fs::read_dir(from)? {
+        let f = f?;
+        if f.file_type()?.is_dir() {
+            copy_all(&f.path(), &to.join(f.file_name()))?;
+        } else {
+            std::fs::copy(f.path(), to.join(f.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
+/// What was noted down with a path into the old folder now leads into the new one.
+fn repoint(new: &Path, old: &Path) {
+    for f in std::fs::read_dir(new).into_iter().flatten().flatten().map(|f| f.path()) {
+        if !f.extension().is_some_and(|e| e == "json" || e == "toml") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
+        let moved = moved(&text, &old.to_string_lossy(), &new.to_string_lossy());
+        if moved != text {
+            let _ = write_atomic(&f, moved.as_bytes());
+        }
+    }
+}
+
+/// Paths are written plainly, with the backslashes doubled, or with forward ones.
+fn moved(text: &str, old: &str, new: &str) -> String {
+    [("\\", "\\"), ("\\\\", "\\\\"), ("/", "/")].iter().fold(text.to_string(), |t, (slash, end)| {
+        let written = |p: &str| p.replace('\\', slash) + end;
+        t.replace(&written(old), &written(new))
+    })
+}
+
 /// Copy this program to the user's programs, with a shortcut and an entry in Installed apps.
 pub fn install() -> Done {
     // Shortcuts are written by a COM object.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-    let (from, to) = (exe(), home().join("smooth.exe"));
+    let (from, to) = (exe(), home().join("qvoosth.exe"));
+    adopt()?;
     if from != to {
         // A browser may keep a copy running to talk to: it is moved out of the way.
         if let Err(e) = stop(&to) {
@@ -162,7 +252,7 @@ pub fn install() -> Done {
 
 /// After an update: *Installed apps* in Windows should show the version that is there now.
 pub fn refresh() {
-    let to = home().join("smooth.exe");
+    let to = home().join("qvoosth.exe");
     if exe() != to || util::reg_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion").is_none() {
         return;
     }
@@ -174,10 +264,10 @@ pub fn refresh() {
 /// Undo all of it. Settings and lists are deleted only when the user says so.
 pub fn uninstall() -> Done {
     let ask = |text: &str, kind| unsafe { MessageBoxW(None, &HSTRING::from(text), &HSTRING::from(APP), kind | MB_SETFOREGROUND) };
-    if ask(tr("Remove Smooth from this computer?"), MB_YESNO | MB_ICONQUESTION) != IDYES {
+    if ask(tr("Remove Qvoosth from this computer?"), MB_YESNO | MB_ICONQUESTION) != IDYES {
         return Ok(());
     }
-    let to = home().join("smooth.exe");
+    let to = home().join("qvoosth.exe");
     call(Call::Quit);
     std::thread::sleep(Duration::from_millis(1500));
     taskbar::restore();
@@ -189,11 +279,11 @@ pub fn uninstall() -> Done {
     }
     util::reg_delete_tree(HKEY_CURRENT_USER, REMOVE);
     // A folder chosen by a variable may hold more than our files.
-    let ours = std::env::var_os("SMOOTH_HOME").is_none() && util::data_dir().exists();
+    let ours = std::env::var_os("QVOOSTH_HOME").is_none() && util::data_dir().exists();
     if ours && ask(tr("Delete your settings, notes and lists too?"), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES {
         let _ = std::fs::remove_dir_all(util::data_dir());
     }
-    ask(tr("Smooth has been removed."), MB_OK | MB_ICONINFORMATION);
+    ask(tr("Qvoosth has been removed."), MB_OK | MB_ICONINFORMATION);
     if exe() == to {
         // A running program cannot delete itself, so a command does it a moment later:
         // this one file, and its folder if nothing else is in it.
@@ -207,11 +297,11 @@ pub fn uninstall() -> Done {
 }
 
 pub fn failed(e: &Error) {
-    if std::env::var_os("SMOOTH_TEST").is_some() {
+    if std::env::var_os("QVOOSTH_TEST").is_some() {
         return eprintln!("{e}");
     }
     unsafe {
-        MessageBoxW(None, &HSTRING::from(e.message()), w!("Smooth"), MB_OK | MB_ICONERROR);
+        MessageBoxW(None, &HSTRING::from(e.message()), w!("Qvoosth"), MB_OK | MB_ICONERROR);
     }
 }
 
@@ -307,7 +397,7 @@ fn git_bash() -> Option<PathBuf> {
 pub fn claude_line() {
     let mut json = String::new();
     let _ = std::io::stdin().read_to_string(&mut json);
-    let plan = smooth_core::usage::claude(&json, util::now());
+    let plan = qvoosth_core::usage::claude(&json, util::now());
     if plan.is_some() {
         let _ = write_atomic(&crate::jobs::claude_file(), json.as_bytes());
     }
@@ -325,8 +415,8 @@ pub fn claude_line() {
         }
     }
     let v: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
-    let ai = smooth_core::config::Config::load(&crate::app::file("config.toml")).ai;
-    let left = if ai.count == smooth_core::config::Count::Left { " left" } else { "" };
+    let ai = qvoosth_core::config::Config::load(&crate::app::file("config.toml")).ai;
+    let left = if ai.count == qvoosth_core::config::Count::Left { " left" } else { "" };
     let mut out = v.pointer("/model/display_name").and_then(|m| m.as_str()).unwrap_or("Claude").to_string();
     for w in plan.iter().flat_map(|p| &p.windows) {
         out += &format!(" · {} {:.0}%{left}", if w.length < 86400 { "5h" } else { "7d" }, ai.shown(w.used / 100.0) * 100.0);
@@ -338,8 +428,9 @@ pub fn claude_line() {
 mod tests {
     #[test]
     fn the_task_names_who_and_what() {
-        let x = super::task_xml("PC\\me", r"C:\A & B\smooth.exe");
-        assert!(x.contains(r"<Command>C:\A &amp; B\smooth.exe</Command>"));
+        assert_eq!(super::moved(r"a C:\L\Smooth\x C:\\L\\Smooth\\y C:/L/Smooth/z C:\L\Smoother", r"C:\L\Smooth", r"C:\L\Qvoosth"), r"a C:\L\Qvoosth\x C:\\L\\Qvoosth\\y C:/L/Qvoosth/z C:\L\Smoother");
+        let x = super::task_xml("PC\\me", r"C:\A & B\qvoosth.exe");
+        assert!(x.contains(r"<Command>C:\A &amp; B\qvoosth.exe</Command>"));
         assert_eq!(x.matches(r"<UserId>PC\me</UserId>").count(), 2);
     }
 }

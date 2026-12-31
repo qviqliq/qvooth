@@ -1,9 +1,9 @@
 //! The controls. A view is a function that draws itself and says what can be clicked;
 //! anything that has to move is declared here and carried out by the compositor.
 use crate::state::*;
-use smooth_compose::{Align, Bitmap, Painter, TextStyle};
-use smooth_core::color::{rgb, Color, Palette};
-use smooth_core::{rect, Rect};
+use qvoosth_compose::{Align, Bitmap, Painter, TextStyle};
+use qvoosth_core::color::{rgb, Color, Palette};
+use qvoosth_core::{rect, Rect};
 use std::rc::Rc;
 
 pub mod g {
@@ -363,7 +363,7 @@ impl<'a, 'p> Ui<'a, 'p> {
         }
     }
     /// Who a notification is from: their picture with the app in the corner, or just the app.
-    pub fn sender(&self, n: &smooth_platform::notify::Note, r: Rect) {
+    pub fn sender(&self, n: &qvoosth_platform::notify::Note, r: Rect) {
         let app = if n.aumid.is_empty() { IconRef::Glyph(g::BELL) } else { IconRef::App(self.st.sender(n)) };
         match n.face.as_ref().filter(|_| self.p.sees(r)).and_then(|f| Some((self.st.icon(&format!("{}{}", crate::icons::FACE, f.path))?, f.round))) {
             Some((b, round)) => {
@@ -422,11 +422,11 @@ pub fn bytes(n: u64) -> String {
     };
     let s = if v >= 100.0 || u == "KB" { format!("{v:.0}") } else { format!("{v:.1}") };
     let u = match u {
-        "TB" if smooth_core::i18n::russian() => "ТБ",
-        "GB" if smooth_core::i18n::russian() => "ГБ",
-        "MB" if smooth_core::i18n::russian() => "МБ",
-        "KB" if smooth_core::i18n::russian() => "КБ",
+        "TB" if qvoosth_core::i18n::russian() => "ТБ",
+        "GB" if qvoosth_core::i18n::russian() => "ГБ",
+        "MB" if qvoosth_core::i18n::russian() => "МБ",
+        "KB" if qvoosth_core::i18n::russian() => "КБ",
         u => u,
     };
-    format!("{} {u}", if smooth_core::i18n::comma() { s.replace('.', ",") } else { s })
+    format!("{} {u}", if qvoosth_core::i18n::comma() { s.replace('.', ",") } else { s })
 }

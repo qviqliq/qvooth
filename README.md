@@ -1,4 +1,4 @@
-# Smooth RU
+# Qvoosth
 
 A slightly improved version of [Smooth](https://github.com/fursonek/smooth), a shell for Windows 11 that replaces
 the taskbar with a floating bar of glass islands. It is based on Smooth 0.4.1 and written entirely in Rust.
@@ -35,8 +35,8 @@ Battery levels of wireless devices are read by code from
 
 **Battery and background icons**
 - A notice when a mouse or headset runs low (10, 20 or 30 %).
-- Background icons stay after Smooth is restarted or updated.
-- Smooth starts at sign-in before most programs, so their icons reach it.
+- Background icons stay after Qvoosth is restarted or updated.
+- Qvoosth starts at sign-in before most programs, so their icons reach it.
 
 **The bar**
 - A "Minimize all windows" button in the corner of the screen, like in Windows.
@@ -46,20 +46,20 @@ Battery levels of wireless devices are read by code from
 **Downloads**
 - A download manager inside, built on the engine of [Prism](https://github.com/FortoGraphy/prism-download-manager), used unchanged: several connections per file, pause and resume.
 - The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.
-- The Prism browser extension hands its downloads to Smooth, magnet links and torrent files too.
-- Each download has a button that shows the file in its folder.
+- The Prism browser extension hands its downloads to Qvoosth, magnet links and torrent files too.
+- A click on a finished download opens the file; a button beside it shows it in its folder.
 - Settings have a page of their own for it: start without asking, the folder, how many at once, connections, a speed limit.
 - Not in the panel yet: videos from video sites, all links of a page at once, queues and schedules.
 - If Prism itself is installed, it keeps doing the downloading.
 
 **Setup**
-- One single `exe`: name it `Smooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
+- One single `exe`: name it `Qvoosth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
 - Updates come from this repository: the app looks for a new release, installs it with one click and keeps your settings and islands.
 - A pushed tag `vX.Y.Z` builds and publishes the release by GitHub Actions.
 
 ## Install
 
-Download `Smooth-Setup-<version>.exe` from [Releases](https://github.com/qviqliq/smooth-ru/releases) and run it.
+Download `Qvoosth-Setup-<version>.exe` from [Releases](https://github.com/qviqliq/qvoosth/releases) and run it.
 To remove it, use *Installed apps* in Windows settings. The file is not signed, so SmartScreen may warn you.
 
 ## Build
@@ -70,7 +70,7 @@ You need Rust (`stable-x86_64-pc-windows-msvc`) and the Visual Studio Build Tool
 cargo build --release
 ```
 
-The result is `target\release\smooth.exe`. Rename it to `Smooth-Setup-<version>.exe` to use it as an installer.
+The result is `target\release\qvoosth.exe`. Rename it to `Qvoosth-Setup-<version>.exe` to use it as an installer.
 
 ## Credits and license
 

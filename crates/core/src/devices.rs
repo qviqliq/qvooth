@@ -1,4 +1,4 @@
-//! Batteries of wireless devices, as `smooth --devices` prints them.
+//! Batteries of wireless devices, as `qvoosth --devices` prints them.
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]

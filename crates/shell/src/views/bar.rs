@@ -1,15 +1,15 @@
 //! The bar: the islands and the pill at rest.
 use crate::state::*;
 use crate::ui::*;
-use smooth_compose::painter::Shared;
-use smooth_compose::Align;
-use smooth_core::agents::Phase;
-use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Ai, Config, Count, Detail, Island};
-use smooth_core::date::{countdown, minutes, span, Date};
-use smooth_core::feeds::Sky;
-use smooth_core::i18n::{plural, tr, weekday_short};
-use smooth_core::{rect, Rect};
+use qvoosth_compose::painter::Shared;
+use qvoosth_compose::Align;
+use qvoosth_core::agents::Phase;
+use qvoosth_core::color::{Color, Palette};
+use qvoosth_core::config::{Ai, Config, Count, Detail, Island};
+use qvoosth_core::date::{countdown, minutes, span, Date};
+use qvoosth_core::feeds::Sky;
+use qvoosth_core::i18n::{plural, tr, weekday_short};
+use qvoosth_core::{rect, Rect};
 
 pub const H: f32 = 40.0;
 pub const PILL_H: f32 = 46.0;
@@ -155,7 +155,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
 }
 
 /// Devices that are there and tell their level.
-fn with_battery(st: &State) -> impl Iterator<Item = &smooth_core::devices::Device> {
+fn with_battery(st: &State) -> impl Iterator<Item = &qvoosth_core::devices::Device> {
     st.devices.iter().flatten().flatten().filter(|d| d.connected && d.known().is_some())
 }
 pub fn device_glyph(kind: &str) -> char {
@@ -170,9 +170,9 @@ pub fn device_glyph(kind: &str) -> char {
 }
 
 /// The AI accounts on the bar, each with the limit that stands for it.
-fn on_bar(st: &State) -> impl Iterator<Item = (&smooth_core::usage::Plan, smooth_core::usage::Window)> {
-    let seats = smooth_core::usage::seats(&st.cfg.ai, &st.accounts);
-    st.accounts.iter().zip(seats).filter(|x| x.1 == smooth_core::config::Seat::Bar).filter_map(|(p, _)| Some((p, p.main(st.cfg.ai.number, utc(st))?)))
+fn on_bar(st: &State) -> impl Iterator<Item = (&qvoosth_core::usage::Plan, qvoosth_core::usage::Window)> {
+    let seats = qvoosth_core::usage::seats(&st.cfg.ai, &st.accounts);
+    st.accounts.iter().zip(seats).filter(|x| x.1 == qvoosth_core::config::Seat::Bar).filter_map(|(p, _)| Some((p, p.main(st.cfg.ai.number, utc(st))?)))
 }
 
 pub fn percent(v: f32) -> String {
@@ -228,7 +228,7 @@ pub fn sky_glyph(s: Sky, day: bool) -> &'static str {
     }
 }
 pub fn degrees(st: &State, t: f32) -> String {
-    let t = if st.cfg.weather.units == smooth_core::config::Units::Fahrenheit { t * 1.8 + 32.0 } else { t };
+    let t = if st.cfg.weather.units == qvoosth_core::config::Units::Fahrenheit { t * 1.8 + 32.0 } else { t };
     format!("{}°", t.round() as i32)
 }
 pub fn net_glyph(st: &State) -> char {
@@ -251,7 +251,7 @@ pub fn volume_glyph(st: &State) -> char {
         _ => g::VOLUME[3],
     }
 }
-pub fn battery_glyph(b: &smooth_platform::power::Battery) -> char {
+pub fn battery_glyph(b: &qvoosth_platform::power::Battery) -> char {
     let i = (b.percent as usize + 5) / 10;
     if b.plugged {
         g::CHARGING[i.min(10)]
@@ -314,7 +314,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.sized(&format!("{}%", b.percent), "88%", 12.5, 400, c.dim);
                 }
             });
-            let now = smooth_core::date::long_date(day) + ", " + &st.clock(minutes(st.now));
+            let now = qvoosth_core::date::long_date(day) + ", " + &st.clock(minutes(st.now));
             chunk(f, tr("Home"), now, Act::Toggle(What::Home), &mut |f| {
                 f.text(&format!("{} {}", weekday_short(day.weekday()), day.d), 13.0, 400, c.dim);
                 f.gap(7.0);
@@ -458,7 +458,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
 
 /// Seconds since 1970 in UTC; the state keeps local time.
 pub fn utc(_: &State) -> i64 {
-    smooth_platform::util::now()
+    qvoosth_platform::util::now()
 }
 pub fn level_color(c: &Palette, level: u8) -> Color {
     match level {
@@ -489,7 +489,7 @@ fn group(f: &mut Flow, st: &State, i: Island) {
                 ui.p.fill(rect(r.cx() - 2.0, r.bottom() - 6.0, 4.0, 3.4), 1.7, c.faint);
             }
             if ids.iter().any(|id| ui.st.waiting(id) > 0) {
-                ui.p.circle(r.cx() + 10.0, r.cy() - 9.0, 3.5, smooth_core::color::rgb(0xE5484D));
+                ui.p.circle(r.cx() + 10.0, r.cy() - 9.0, 3.5, qvoosth_core::color::rgb(0xE5484D));
             }
         });
         f.gap(5.0);
@@ -766,10 +766,10 @@ fn pill(f: &mut Flow, st: &State) {
         Pill::Toast => {
             let Some(Toast { note: n, .. }) = &st.toast else { return };
             f.gap(16.0);
-            f.add(32.0, |ui, r| match smooth_core::color::Color::parse(&n.body) {
+            f.add(32.0, |ui, r| match qvoosth_core::color::Color::parse(&n.body) {
                 _ if !n.aumid.is_empty() || n.face.is_some() => ui.sender(n, r.center(34.0, 34.0)),
                 Some(picked) => ui.p.fill(r.center(30.0, 30.0), 9.0, picked),
-                None if n.app == smooth_core::APP => super::welcome::mark(ui, r.center(26.0, 26.0)),
+                None if n.app == qvoosth_core::APP => super::welcome::mark(ui, r.center(26.0, 26.0)),
                 None => ui.p.icon(g::BELL, r, 20.0, c.dim),
             });
             f.gap(13.0);

@@ -3228,6 +3228,79 @@ dependencies = [
 ]
 
 [[package]]
+name = "qvoosth-compose"
+version = "1.8.0"
+dependencies = [
+ "qvoosth-motion",
+ "qvoosth-shapes",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-numerics",
+]
+
+[[package]]
+name = "qvoosth-core"
+version = "1.8.0"
+dependencies = [
+ "qvoosth-shapes",
+ "serde",
+ "serde_json",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "qvoosth-downloads"
+version = "1.8.0"
+dependencies = [
+ "prism-core",
+ "prism-engine",
+ "prism-native-host",
+ "prism-testserver",
+ "prism-torrent",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "qvoosth-motion"
+version = "1.8.0"
+
+[[package]]
+name = "qvoosth-platform"
+version = "1.8.0"
+dependencies = [
+ "qvoosth-core",
+ "windows 0.62.2",
+ "windows-collections",
+ "windows-core 0.62.2",
+]
+
+[[package]]
+name = "qvoosth-shapes"
+version = "1.8.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "qvoosth-shell"
+version = "1.8.0"
+dependencies = [
+ "batteryhub",
+ "qvoosth-compose",
+ "qvoosth-core",
+ "qvoosth-downloads",
+ "qvoosth-motion",
+ "qvoosth-platform",
+ "serde_json",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-numerics",
+ "winresource",
+]
+
+[[package]]
 name = "r-efi"
 version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4011,79 +4084,6 @@ name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
-
-[[package]]
-name = "smooth-compose"
-version = "1.7.0"
-dependencies = [
- "smooth-motion",
- "smooth-shapes",
- "windows 0.62.2",
- "windows-core 0.62.2",
- "windows-numerics",
-]
-
-[[package]]
-name = "smooth-core"
-version = "1.7.0"
-dependencies = [
- "serde",
- "serde_json",
- "smooth-shapes",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "smooth-downloads"
-version = "1.7.0"
-dependencies = [
- "prism-core",
- "prism-engine",
- "prism-native-host",
- "prism-testserver",
- "prism-torrent",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "smooth-motion"
-version = "1.7.0"
-
-[[package]]
-name = "smooth-platform"
-version = "1.7.0"
-dependencies = [
- "smooth-core",
- "windows 0.62.2",
- "windows-collections",
- "windows-core 0.62.2",
-]
-
-[[package]]
-name = "smooth-shapes"
-version = "1.7.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "smooth-shell"
-version = "1.7.0"
-dependencies = [
- "batteryhub",
- "serde_json",
- "smooth-compose",
- "smooth-core",
- "smooth-downloads",
- "smooth-motion",
- "smooth-platform",
- "windows 0.62.2",
- "windows-core 0.62.2",
- "windows-numerics",
- "winresource",
-]
 
 [[package]]
 name = "socket2"

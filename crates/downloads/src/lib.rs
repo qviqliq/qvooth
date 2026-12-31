@@ -1,5 +1,5 @@
-//! Prism's download engine inside Smooth. The engine is Prism's own, unchanged; here is only
-//! what Smooth's panel needs of it: a short list to show and a few things to do with it.
+//! Prism's download engine inside Qvoosth. The engine is Prism's own, unchanged; here is only
+//! what Qvoosth's panel needs of it: a short list to show and a few things to do with it.
 use prism_core::events::CoreEvent;
 use prism_core::manager::{Core, CoreOptions, NewItem, StartMode};
 use prism_core::model::{DownloadItem, Status};

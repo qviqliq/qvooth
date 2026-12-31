@@ -2,9 +2,9 @@
 use super::bar::{battery_glyph, net_glyph, percent, volume_glyph};
 use crate::state::*;
 use crate::ui::*;
-use smooth_core::i18n::tr;
-use smooth_core::{rect, Rect};
-use smooth_platform::{self as os, power::Mode};
+use qvoosth_core::i18n::tr;
+use qvoosth_core::{rect, Rect};
+use qvoosth_platform::{self as os, power::Mode};
 use std::rc::Rc;
 
 const W: f32 = 384.0;
@@ -18,7 +18,7 @@ pub fn tray(st: &State) -> Vec<usize> {
     out.sort_by_key(|n| st.tray_keys.get(*n).and_then(|k| order.iter().position(|o| o == k)).unwrap_or(usize::MAX));
     out
 }
-fn brightness(st: &State, ctx: Ctx) -> Option<&smooth_platform::power::Screen> {
+fn brightness(st: &State, ctx: Ctx) -> Option<&qvoosth_platform::power::Screen> {
     st.screens.iter().find(|s| s.monitor == ctx.monitor).or(st.screens.first())
 }
 
@@ -164,7 +164,7 @@ fn main(ui: &mut Ui, mut a: Rect) {
         (g::FOCUS, tr("Focus"), Some(focus), if focus { Act::TimerStop } else { Act::Focus }),
         (g::BRUSH, if c.dark { tr("Dark") } else { tr("Light") }, Some(c.dark), {
             let dark = c.dark;
-            Act::Set(Rc::new(move |c| c.look.theme = if dark { smooth_core::config::Theme::Light } else { smooth_core::config::Theme::Dark }))
+            Act::Set(Rc::new(move |c| c.look.theme = if dark { qvoosth_core::config::Theme::Light } else { qvoosth_core::config::Theme::Dark }))
         }),
         (g::PICTURE, tr("Screenshot"), None, Act::Url("ms-screenclip:".into())),
         (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
@@ -212,7 +212,7 @@ fn main(ui: &mut Ui, mut a: Rect) {
     if let Some(b) = &st.battery {
         ui.p.icon(battery_glyph(b), foot.cut_left(24.0), 18.0, c.text);
         foot.cut_left(6.0);
-        let left = b.minutes.map(|m| format!(" · {}", smooth_core::date::span(m as i64 * 60))).unwrap_or_default();
+        let left = b.minutes.map(|m| format!(" · {}", qvoosth_core::date::span(m as i64 * 60))).unwrap_or_default();
         ui.text(&format!("{}%{left}", b.percent), foot, 12.5, 400, c.dim);
     } else if let Some(m) = st.in_use.microphone.first() {
         ui.p.icon(g::MIC, foot.cut_left(20.0), 14.0, c.warn);
@@ -242,14 +242,14 @@ fn downloads(ui: &mut Ui, mut a: Rect) {
 
 const ROW: f32 = 56.0;
 
-fn download(ui: &mut Ui, r: Rect, d: &smooth_downloads::Row) {
-    use smooth_downloads::State as S;
+fn download(ui: &mut Ui, r: Rect, d: &qvoosth_downloads::Row) {
+    use qvoosth_downloads::State as S;
     let c = ui.c;
     let id = || d.id.clone();
     let click = match d.state {
         S::Running | S::Waiting => Act::Download(Download::Pause, id()),
         S::Paused | S::Failed => Act::Download(Download::Resume, id()),
-        S::Done => Act::Reveal(d.path.to_string_lossy().into_owned()),
+        S::Done => Act::Url(d.path.to_string_lossy().into_owned()),
         S::Asking => Act::None,
     };
     ui.spot(r, &d.name, 12.0, click);
@@ -337,7 +337,7 @@ fn power(ui: &mut Ui, mut a: Rect) {
         } else if b.plugged {
             tr("Plugged in").to_string()
         } else {
-            b.minutes.map_or(tr("On battery").to_string(), |m| format!("{} {}", smooth_core::date::span(m as i64 * 60), tr("left")))
+            b.minutes.map_or(tr("On battery").to_string(), |m| format!("{} {}", qvoosth_core::date::span(m as i64 * 60), tr("left")))
         };
         ui.text(&sub, rect(r.x, r.cy() + 2.0, r.w, 18.0), 12.5, 400, c.dim);
     }
