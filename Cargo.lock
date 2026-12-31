@@ -3229,7 +3229,7 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-anim"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "qvoosth-core",
  "windows 0.62.2",
@@ -3237,7 +3237,7 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-compose"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "qvoosth-motion",
  "qvoosth-shapes",
@@ -3248,7 +3248,7 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-core"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "qvoosth-shapes",
  "serde",
@@ -3258,7 +3258,7 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-downloads"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "prism-core",
  "prism-engine",
@@ -3272,11 +3272,11 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-motion"
-version = "1.9.0"
+version = "1.9.1"
 
 [[package]]
 name = "qvoosth-platform"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "qvoosth-core",
  "windows 0.62.2",
@@ -3286,14 +3286,14 @@ dependencies = [
 
 [[package]]
 name = "qvoosth-shapes"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "qvoosth-shell"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "batteryhub",
  "qvoosth-anim",

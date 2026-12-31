@@ -1,5 +1,5 @@
 //! The pill's main panel: music, timer, things kept, the day.
-use super::bar::{greeting, music_color};
+use super::bar::{greeting, music_color, percent};
 use super::clips::ago;
 use crate::state::*;
 use crate::ui::*;
@@ -44,7 +44,7 @@ pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
     let h = &st.cfg.home;
     let mut y = PAD + 50.0 + 12.0;
     if h.media && st.track.is_some() {
-        y += 116.0 + 10.0;
+        y += media_height(st) + 10.0;
     }
     if h.timer {
         y += 52.0 + 10.0;
@@ -81,7 +81,7 @@ pub fn draw(ui: &mut Ui) {
     ui.text(&capital(&long_date(st.today())), rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
 
     if h.media && st.track.is_some() {
-        media(ui, a.cut_top(116.0));
+        media(ui, a.cut_top(media_height(st)));
         a.cut_top(10.0);
     }
     if h.timer {
@@ -130,12 +130,24 @@ pub fn draw(ui: &mut Ui) {
     }
 }
 
+/// Taller when the volume of the player can be set.
+fn media_height(st: &State) -> f32 {
+    if st.player_sound().is_some() {
+        146.0
+    } else {
+        116.0
+    }
+}
+
 fn media(ui: &mut Ui, r: Rect) {
     let (st, c) = (ui.st, ui.c);
     let Some(t) = &st.track else { return };
     let tint = music_color(st);
     ui.p.fill_gradient(r, 18.0, &[(0.0, tint.alpha(0.26)), (1.0, tint.alpha(0.07))], true);
     let mut a = r.inset(12.0, 12.0);
+    if let Some(s) = st.player_sound() {
+        player_volume(ui, a.cut_bottom(30.0), s, tint);
+    }
     let cover = a.cut_left(92.0);
     match &st.cover {
         Some(k) => ui.p.image(&k.1, cover, 13.0, 1.0),
@@ -184,6 +196,28 @@ fn media(ui: &mut Ui, r: Rect) {
     if t.can_next {
         ui.icon_button(n, g::NEXT, tr("Next"), Act::Media(Cmd::Next));
     }
+}
+
+/// The volume of the program that plays, not of the whole computer.
+fn player_volume(ui: &mut Ui, mut r: Rect, s: &qvoosth_platform::audio::Session, tint: qvoosth_core::color::Color) {
+    let (st, c) = (ui.st, ui.c);
+    r.cut_top(4.0);
+    let name = st.app_name(&s.exe);
+    let i = r.cut_left(26.0);
+    let v = if s.muted { 0.0 } else { s.volume };
+    let glyph = if v <= 0.001 { g::MUTE } else { g::VOLUME[1 + ((v * 3.0) as usize).min(2)] };
+    ui.p.icon(glyph, i, 15.0, c.dim);
+    ui.spot(i, &format!("{} {name}", if s.muted { tr("Unmute") } else { tr("Mute") }), 9.0, Act::MuteApp(s.exe.clone(), !s.muted)).role = Role::Toggle(s.muted);
+    ui.right(&percent(s.volume), r.cut_right(44.0), 11.5, 400, c.dim);
+    r.cut_left(8.0);
+    let bar = rect(r.x, r.cy() - 2.0, r.w, 4.0);
+    ui.p.fill(bar, 2.0, c.track);
+    ui.p.fill(rect(bar.x, bar.y, (bar.w * v).max(4.0), 4.0), 2.0, tint);
+    ui.p.circle(bar.x + bar.w * v, bar.cy(), 5.0, tint.mix(c.text, 0.3));
+    let spot = ui.spot(rect(r.x, r.cy() - 9.0, r.w, 18.0), &name, 0.0, Act::Slide(Slide::App(s.exe.clone())));
+    spot.role = Role::Slider;
+    spot.glow = None;
+    spot.value = v;
 }
 
 fn timer(ui: &mut Ui, r: Rect) {

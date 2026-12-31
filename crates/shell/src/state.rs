@@ -590,6 +590,15 @@ impl State {
         }
         self.names.get(id).cloned().unwrap_or_else(|| os::util::file_stem(id))
     }
+    /// The sound of the program that plays the current track.
+    pub fn player_sound(&self) -> Option<&os::audio::Session> {
+        let t = self.track.as_ref()?;
+        let task = self.task(&t.app);
+        let windows = self.wins.iter().filter(|w| w.aumid == t.app || task.is_some_and(|k| k.windows.contains(&w.hwnd)));
+        let mut known: Vec<&str> = windows.map(|w| w.exe.as_str()).collect();
+        known.extend(self.app(&t.app).map(|a| a.target.as_str()));
+        player_session(&t.app, t.playing, &known, &self.sound.sessions)
+    }
     pub fn app(&self, id: &str) -> Option<&os::apps::App> {
         self.apps.iter().find(|a| a.id == id)
     }
@@ -688,9 +697,46 @@ impl State {
     }
 }
 
+/// Which program's sound belongs to the player Windows calls `id`. `known` are programs seen
+/// under that name; players without a window are found by their name.
+fn player_session<'a>(id: &str, playing: bool, known: &[&str], sessions: &'a [os::audio::Session]) -> Option<&'a os::audio::Session> {
+    let programs = || sessions.iter().filter(|s| !s.exe.is_empty());
+    if let Some(s) = programs().find(|s| known.iter().any(|k| k.eq_ignore_ascii_case(&s.exe))) {
+        return Some(s);
+    }
+    let id = id.to_lowercase();
+    // A package is named `Family_hash!App`, and its programs live in a folder that starts with `Family_`.
+    let family = id.split_once('!').and_then(|(f, _)| f.split_once('_')).map(|(f, _)| format!(r"\windowsapps\{f}_"));
+    let named = |s: &&os::audio::Session| {
+        let exe = s.exe.to_lowercase();
+        let stem = os::util::file_stem(&exe);
+        family.as_ref().is_some_and(|f| exe.contains(f)) || (stem.len() >= 3 && id.contains(&stem))
+    };
+    if let Some(s) = programs().find(named) {
+        return Some(s);
+    }
+    // The only program that makes a sound while something plays is the one.
+    let mut loud = programs().filter(|s| s.playing);
+    loud.next().filter(|_| playing && loud.next().is_none())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_player_is_found_among_the_programs_that_sound() {
+        let ses = |exe: &str, playing| os::audio::Session { exe: exe.into(), volume: 1.0, muted: false, playing };
+        let all = [ses("", true), ses(r"C:\Games\dota2.exe", true), ses(r"C:\Opera\opera.exe", true), ses(r"C:\Program Files\WindowsApps\SpotifyAB.SpotifyMusic_1.2_x64__z\Spotify.exe", false), ses(r"C:\Helium\chrome.exe", false)];
+        let found = |id, known: &[&str]| player_session(id, true, known, &all).map(|s| os::util::file_stem(&s.exe).to_lowercase());
+        assert_eq!(found("Helium", &[r"c:\helium\CHROME.exe"]).as_deref(), Some("chrome"));
+        assert_eq!(found("Opera Software.OperaGXStable", &[]).as_deref(), Some("opera"));
+        assert_eq!(found("SpotifyAB.SpotifyMusic_z!Spotify", &[]).as_deref(), Some("spotify"));
+        // Two programs sound and neither is it: better no control than the wrong one.
+        assert_eq!(found("308046B0AF4A39CB", &[]), None);
+        assert_eq!(player_session("308046B0AF4A39CB", true, &[], &all[..2]).map(|s| s.playing), Some(true));
+        assert!(player_session("308046B0AF4A39CB", false, &[], &all[..2]).is_none());
+    }
     #[test]
     fn a_holiday_lasts_all_day() {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false });
