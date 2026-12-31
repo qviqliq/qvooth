@@ -4,6 +4,7 @@ use super::welcome::mark;
 use crate::state::*;
 use crate::ui::*;
 use smooth_core::config::*;
+use smooth_downloads::Pref;
 use smooth_core::date::minutes;
 use smooth_core::i18n::{plural, tr};
 use smooth_core::release::Version;
@@ -27,6 +28,7 @@ fn page(p: Page) -> (char, &'static str) {
         Page::Ai => (g::BOLT, tr("AI limits")),
         Page::Feeds => (g::GLOBE, tr("Weather and accounts")),
         Page::Privacy => (g::SHIELD, tr("Privacy")),
+        Page::Downloads => (g::DOWNLOAD, tr("Downloads")),
         Page::About => (g::INFO, tr("About")),
     }
 }
@@ -149,13 +151,16 @@ impl List<'_, '_, '_> {
         }
     }
     fn pick(&mut self, title: &str, sub: &str, items: &[Pick]) {
-        let w = items.iter().map(|i| self.ui.p.measure(i.0, 12.5, 600)).fold(0.0, f32::max) + 26.0;
+        let v: Vec<_> = items.iter().map(|(l, on, f)| (l.to_string(), *on, Act::Set(f.clone()))).collect();
+        self.choose(title, sub, &v);
+    }
+    fn choose(&mut self, title: &str, sub: &str, items: &[(String, bool, Act)]) {
+        let w = items.iter().map(|i| self.ui.p.measure(&i.0, 12.5, 600)).fold(0.0, f32::max) + 26.0;
         let w = (w * items.len() as f32).min((self.a.w - 32.0) * 0.62);
         let Some(q) = self.row(title, sub, w) else { return };
         let r = rect(q.right() - w, q.cy() - 17.0, w, 34.0);
-        let v: Vec<_> = items.iter().map(|(l, on, f)| (l.to_string(), *on, Act::Set(f.clone()))).collect();
         let from = self.ui.out.spots.len();
-        self.ui.segments(r, &v);
+        self.ui.segments(r, items);
         // Whoever cannot see the row hears which one it is.
         self.ui.out.spots[from..].iter_mut().for_each(|s| s.detail = title.into());
     }
@@ -468,6 +473,7 @@ fn rows(l: &mut List, p: Page) {
             l.note(tr("GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
+        Page::Downloads => downloading(l),
         Page::About => {
             l.section(smooth_core::APP);
             let u = &st.update;
@@ -486,6 +492,29 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }
     }
+}
+
+fn downloading(l: &mut List) {
+    let st = l.ui.st;
+    let Some(p) = &st.prefs else {
+        l.note(st.no_downloads.as_deref().unwrap_or(tr("Downloading is not running now")));
+        return;
+    };
+    let flip = |l: &mut List, title: &str, sub: &str, on: bool, f: fn(bool) -> Pref| l.switch(title, sub, on, Act::Pref(f(!on)));
+    let some = |items: &[(&str, u64)], now: u64, f: fn(u64) -> Pref| items.iter().map(|&(label, v)| (label.to_string(), v == now, Act::Pref(f(v)))).collect::<Vec<_>>();
+    l.section(tr("From the browser"));
+    flip(l, tr("Take over the browser's downloads"), tr("Needs the Prism extension in the browser"), p.capture, Pref::Capture);
+    l.switch(tr("Download at once, without asking"), tr("A file of the same name is kept, the new one is numbered"), !p.ask, Act::Pref(Pref::Ask(!p.ask)));
+    l.section(tr("Files"));
+    l.button(tr("Folder for downloads"), &p.folder.to_string_lossy(), tr("Change"), Act::PickFolder);
+    flip(l, tr("Sort into folders by kind"), tr("Video, music, documents and so on"), p.sort, Pref::Sort);
+    l.section(tr("Speed"));
+    l.choose(tr("Downloads at once"), "", &some(&[(tr("No limit"), 0), ("1", 1), ("3", 3), ("5", 5)], p.at_once.into(), |v| Pref::AtOnce(v as u32)));
+    l.choose(tr("Connections per file"), "", &some(&[("4", 4), ("8", 8), ("16", 16), ("32", 32)], p.connections.into(), |v| Pref::Connections(v as u8)));
+    l.choose(tr("Speed limit, MB/s"), "", &some(&[(tr("No limit"), 0), ("1", 1 << 20), ("5", 5 << 20), ("10", 10 << 20)], p.limit, Pref::Limit));
+    l.section(tr("Other"));
+    flip(l, tr("Carry on with unfinished downloads at start"), "", p.resume, Pref::Resume);
+    flip(l, tr("Notify about downloads"), "", p.notify, Pref::Notify);
 }
 
 /// Limits from anywhere, in the format of `usage::own`.

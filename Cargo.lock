@@ -4014,7 +4014,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "smooth-compose"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "smooth-motion",
  "smooth-shapes",
@@ -4025,7 +4025,7 @@ dependencies = [
 
 [[package]]
 name = "smooth-core"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4035,7 +4035,7 @@ dependencies = [
 
 [[package]]
 name = "smooth-downloads"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "prism-core",
  "prism-engine",
@@ -4049,11 +4049,11 @@ dependencies = [
 
 [[package]]
 name = "smooth-motion"
-version = "1.6.1"
+version = "1.7.0"
 
 [[package]]
 name = "smooth-platform"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "smooth-core",
  "windows 0.62.2",
@@ -4063,14 +4063,14 @@ dependencies = [
 
 [[package]]
 name = "smooth-shapes"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "smooth-shell"
-version = "1.6.1"
+version = "1.7.0"
 dependencies = [
  "batteryhub",
  "serde_json",

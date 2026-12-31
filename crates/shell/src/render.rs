@@ -191,7 +191,10 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "welcome1" => What::Welcome(1),
         "welcome2" => What::Welcome(2),
         _ => match name.split_once('-') {
-            Some(("settings", p)) => What::Settings(page(p)?),
+            Some(("settings", p)) => {
+                st.prefs = Some(smooth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true });
+                What::Settings(page(p)?)
+            }
             Some(("widget", i)) => What::Widget(island(i)?),
             Some(("pill", mode)) => {
                 if mode != "music" {

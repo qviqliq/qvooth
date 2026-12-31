@@ -69,6 +69,7 @@ pub enum Msg {
     /// Colour under the pointer while picking; `true` when it was clicked.
     Picked(Option<(Color, i32, i32, bool)>),
     Downloads(smooth_downloads::Change),
+    ChosenFolder(String),
 }
 
 /// A way back to the interface's thread, which it wakes up.
@@ -462,6 +463,16 @@ pub fn choose_icon(link: &Link, id: String) {
     thread("icon", move || {
         if let Some(p) = crate::pick::file() {
             link.send(Msg::ChosenIcon(id, p));
+        }
+    });
+}
+
+/// Where downloads are to go.
+pub fn choose_folder(link: &Link) {
+    let link = link.clone();
+    thread("choose folder", move || {
+        if let Some(p) = crate::pick::folder() {
+            link.send(Msg::ChosenFolder(p));
         }
     });
 }

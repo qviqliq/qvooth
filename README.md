@@ -48,6 +48,7 @@ Battery levels of wireless devices are read by code from
 - The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.
 - The Prism browser extension hands its downloads to Smooth, magnet links and torrent files too.
 - Each download has a button that shows the file in its folder.
+- Settings have a page of their own for it: start without asking, the folder, how many at once, connections, a speed limit.
 - Not in the panel yet: videos from video sites, all links of a page at once, queues and schedules.
 - If Prism itself is installed, it keeps doing the downloading.
 

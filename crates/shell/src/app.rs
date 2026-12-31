@@ -1033,6 +1033,10 @@ impl App {
                 c.bar.icons.insert(id.clone(), path.clone());
             }),
             Msg::Picked(p) => self.picked(p),
+            Msg::ChosenFolder(p) => {
+                self.prefer(smooth_downloads::Pref::Folder(p.into()));
+                self.open(What::Settings(Page::Downloads), None, None);
+            }
         }
     }
 
@@ -1625,6 +1629,15 @@ impl App {
     }
     /// A message of our own.
     /// What the download engine has to tell.
+    pub fn prefer(&mut self, p: smooth_downloads::Pref) {
+        let Some(d) = &self.downloads else { return };
+        let done = d.set(&p);
+        self.st.prefs = Some(d.prefs());
+        self.dirty |= topic::DOWNLOADS;
+        if let Err(e) = done {
+            self.say(tr("That did not work"), &e);
+        }
+    }
     fn downloaded(&mut self, c: smooth_downloads::Change) {
         use smooth_downloads::Change;
         match c {
@@ -1633,6 +1646,7 @@ impl App {
                 self.dirty |= topic::DOWNLOADS;
             }
             Change::Asked => self.open(What::Quick(Quick::Downloads), None, None),
+            Change::Started(name) => self.say(tr("Download started"), &name),
             Change::Finished(name) => self.say(tr("Downloaded"), &name),
             Change::Failed(name) => self.say(tr("Download failed"), &name),
             Change::Unsupported(what) => {
@@ -1951,7 +1965,10 @@ impl App {
         let link = self.link.clone();
         let link = std::sync::Mutex::new(link);
         match smooth_downloads::start(move |c| link.lock().unwrap().send(Msg::Downloads(c))) {
-            Ok(d) => self.downloads = Some(d),
+            Ok(d) => {
+                self.st.prefs = Some(d.prefs());
+                self.downloads = Some(d);
+            }
             Err(e) => self.st.no_downloads = Some(e),
         }
     }

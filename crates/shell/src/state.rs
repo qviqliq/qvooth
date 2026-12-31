@@ -83,10 +83,11 @@ pub enum Page {
     Ai,
     Feeds,
     Privacy,
+    Downloads,
     About,
 }
 impl Page {
-    pub const ALL: [Page; 11] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 12] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Downloads, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -218,6 +219,8 @@ pub enum Act {
     Tray(usize),
     TrayMenu(usize),
     Download(Download, String),
+    Pref(smooth_downloads::Pref),
+    PickFolder,
     Wallpaper(String),
     ScreenDay(i64),
     Url(String),
@@ -417,6 +420,7 @@ pub struct State {
     /// Wireless devices; `None` before the first reading, `Some(None)` when it failed.
     pub devices: Option<Option<Vec<smooth_core::devices::Device>>>,
     pub downloads: Vec<smooth_downloads::Row>,
+    pub prefs: Option<smooth_downloads::Prefs>,
     /// Why there is no downloading here.
     pub no_downloads: Option<String>,
     /// Devices already said to be low.
@@ -464,6 +468,7 @@ impl State {
             user: String::new(),
             apps: vec![],
             downloads: vec![],
+            prefs: None,
             no_downloads: None,
             wins: vec![],
             owner: Default::default(),

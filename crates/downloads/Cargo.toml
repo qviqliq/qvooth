@@ -11,8 +11,9 @@ prism-torrent = { git = "https://github.com/FortoGraphy/prism-download-manager",
 prism-native-host = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 tokio = { version = "1.53", features = ["full"] }
 
-[dev-dependencies]
 serde_json = "1"
+
+[dev-dependencies]
 prism-engine = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 prism-testserver = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec12" }
 tempfile = "3"

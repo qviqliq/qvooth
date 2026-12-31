@@ -5,6 +5,7 @@ use prism_core::manager::{Core, CoreOptions, NewItem, StartMode};
 use prism_core::model::{DownloadItem, Status};
 use prism_torrent::TorrentSource;
 use prism_native_host::registration::{self, RegisterOptions};
+use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -43,6 +44,8 @@ pub enum Change {
     Asked,
     Finished(String),
     Failed(String),
+    /// A download has begun without a question.
+    Started(String),
     /// The browser asked for something the panel cannot do yet.
     Unsupported(Asked),
 }
@@ -53,6 +56,40 @@ pub enum Asked {
     /// All the links of a page at once.
     Links,
     Model,
+}
+
+/// What the user chooses about downloading. The engine keeps it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Prefs {
+    /// The browser's downloads come here.
+    pub capture: bool,
+    /// One of them waits for a yes.
+    pub ask: bool,
+    pub folder: PathBuf,
+    /// Into folders by kind: video, music and so on.
+    pub sort: bool,
+    /// Downloads at once; 0 is no limit.
+    pub at_once: u32,
+    /// Connections to one file.
+    pub connections: u8,
+    /// Bytes a second; 0 is no limit.
+    pub limit: u64,
+    /// Carry on at start with what was not finished.
+    pub resume: bool,
+    pub notify: bool,
+}
+
+#[derive(Clone, Debug)]
+pub enum Pref {
+    Capture(bool),
+    Ask(bool),
+    Folder(PathBuf),
+    Sort(bool),
+    AtOnce(u32),
+    Connections(u8),
+    Limit(u64),
+    Resume(bool),
+    Notify(bool),
 }
 
 pub struct Downloads {
@@ -105,6 +142,12 @@ async fn watch(core: Core, mut events: tokio::sync::broadcast::Receiver<CoreEven
             Ok(CoreEvent::ItemsAdded(v)) => {
                 // A link that was taken is no longer asked about.
                 asked.retain(|a| core.pending_capture(&a.id).is_some());
+                let settings = core.settings().general;
+                if !settings.show_capture_dialog && settings.notifications {
+                    for i in v.iter().filter(|i| !items.contains_key(&i.id)) {
+                        changed(Change::Started(i.file_name.clone()));
+                    }
+                }
                 items.extend(v.into_iter().map(|i| (i.id.clone(), i)));
             }
             Ok(CoreEvent::ItemUpdated(i)) => {
@@ -137,11 +180,15 @@ async fn watch(core: Core, mut events: tokio::sync::broadcast::Receiver<CoreEven
                 }
             }
             Ok(CoreEvent::Completed(i)) => {
-                changed(Change::Finished(i.file_name.clone()));
+                if core.settings().general.notifications {
+                    changed(Change::Finished(i.file_name.clone()));
+                }
                 items.insert(i.id.clone(), i);
             }
             Ok(CoreEvent::Failed(i)) => {
-                changed(Change::Failed(i.file_name.clone()));
+                if core.settings().general.notifications {
+                    changed(Change::Failed(i.file_name.clone()));
+                }
                 items.insert(i.id.clone(), i);
             }
             // A torrent clicked in the browser: it has no window to be asked in, so it starts.
@@ -207,6 +254,38 @@ fn rows(items: &HashMap<String, DownloadItem>, speeds: &HashMap<String, u64>, as
 }
 
 impl Downloads {
+    pub fn prefs(&self) -> Prefs {
+        let s = self.core.settings();
+        let d = s.downloads;
+        Prefs {
+            capture: s.capture.enabled,
+            ask: s.general.show_capture_dialog,
+            folder: d.default_dir,
+            sort: d.use_category_folders,
+            at_once: d.max_simultaneous,
+            connections: d.default_connections,
+            limit: if d.speed_limiter_enabled { d.speed_limit } else { 0 },
+            resume: d.continue_on_start,
+            notify: s.general.notifications,
+        }
+    }
+    pub fn set(&self, pref: &Pref) -> Result<(), String> {
+        let _rt = self.rt.enter();
+        let patch = match pref {
+            Pref::Capture(on) => json!({ "capture": { "enabled": on } }),
+            // Without the question nothing else may ask either: a file of the same name is kept.
+            Pref::Ask(on) => json!({ "general": { "showCaptureDialog": on }, "downloads": { "autoStart": true, "conflict": if *on { "ask" } else { "rename" } } }),
+            Pref::Folder(p) => json!({ "downloads": { "defaultDir": p } }),
+            Pref::Sort(on) => json!({ "downloads": { "useCategoryFolders": on } }),
+            Pref::AtOnce(n) => json!({ "downloads": { "maxSimultaneous": n } }),
+            Pref::Connections(n) => json!({ "downloads": { "defaultConnections": n } }),
+            Pref::Limit(0) => json!({ "downloads": { "speedLimiterEnabled": false } }),
+            Pref::Limit(n) => json!({ "downloads": { "speedLimiterEnabled": true, "speedLimit": n } }),
+            Pref::Resume(on) => json!({ "downloads": { "continueOnStart": on } }),
+            Pref::Notify(on) => json!({ "general": { "notifications": on } }),
+        };
+        self.core.update_settings(&patch).map(drop).map_err(|e| format!("{e:#}"))
+    }
     pub fn add(&self, url: &str) -> Result<(), String> {
         let _rt = self.rt.enter();
         if url.trim().to_ascii_lowercase().starts_with("magnet:") {
@@ -276,6 +355,32 @@ mod tests {
         assert_eq!((row.name.as_str(), row.done, row.size), ("data.bin", 8 << 20, Some(8 << 20)));
         assert_eq!(std::fs::metadata(&row.path).unwrap().len(), 8 << 20);
         d.remove(&row.id);
+        d.stop();
+    }
+
+    #[test]
+    fn what_is_chosen_is_kept() {
+        let folder = tempfile::tempdir().unwrap();
+        let options = CoreOptions { data_dir: folder.path().join("data"), ipc: false, clipboard: false };
+        let d = open(options, |_| {}).unwrap();
+        let want = Prefs { capture: false, ask: false, folder: folder.path().join("got"), sort: false, at_once: 3, connections: 16, limit: 5 << 20, resume: true, notify: false };
+        for p in [
+            Pref::Capture(want.capture),
+            Pref::Ask(want.ask),
+            Pref::Folder(want.folder.clone()),
+            Pref::Sort(want.sort),
+            Pref::AtOnce(want.at_once),
+            Pref::Connections(want.connections),
+            Pref::Limit(want.limit),
+            Pref::Resume(want.resume),
+            Pref::Notify(want.notify),
+        ] {
+            d.set(&p).unwrap();
+        }
+        assert_eq!(d.prefs(), want);
+        d.set(&Pref::Limit(0)).unwrap();
+        d.set(&Pref::Ask(true)).unwrap();
+        assert_eq!(d.prefs(), Prefs { limit: 0, ask: true, ..want });
         d.stop();
     }
 }
