@@ -99,7 +99,7 @@ pub fn topics(w: &What) -> u32 {
         What::Windows(_) | What::Carried(_) => APPS | ICONS,
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
-        What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE,
+        What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE | DOWNLOADS,
     }
 }
 
@@ -202,5 +202,17 @@ pub fn body(ui: &mut Ui, w: &What) {
         What::Update => update::body(ui),
         What::Widget(_) | What::Weather | What::Windows(_) => widgets::body(ui, w),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Page;
+
+    /// A switch there must be seen to move.
+    #[test]
+    fn the_downloads_settings_are_redrawn_when_one_changes() {
+        assert_ne!(topics(&What::Settings(Page::Downloads)) & topic::DOWNLOADS, 0);
     }
 }
