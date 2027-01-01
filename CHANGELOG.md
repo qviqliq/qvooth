@@ -6,6 +6,26 @@ those who use Qvooth: what they will notice, in plain words.
 English is what GitHub shows. The same in another language goes into a comment, which GitHub hides and the program reads: a line
 `<!-- ru -->` (or `pl`), a line `<!--`, the text, and a line `<!-- end -->`.
 
+## 1.15.1
+
+### Fixed
+
+- The bar no longer stops answering clicks: its window cannot be minimized any more.
+
+<!-- ru -->
+<!--
+### Исправлено
+
+- Панель больше не перестаёт отвечать на клики: её окно теперь нельзя свернуть.
+<!-- end -->
+
+<!-- pl -->
+<!--
+### Naprawione
+
+- Pasek nie przestaje reagować na kliknięcia: jego okna nie można już zminimalizować.
+<!-- end -->
+
 ## 1.15.0
 
 ### New

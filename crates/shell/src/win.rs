@@ -150,6 +150,9 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 return LRESULT(1);
             }
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+            // Something has minimized a window of the bar. Left like that it is a stub in the corner:
+            // clicks land nowhere, and the edge no longer answers the pointer.
+            WM_SIZE if w.0 == SIZE_MINIMIZED as usize => drop(ShowWindowAsync(h, SW_SHOWNOACTIVATE)),
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 push(Ev::Key(w.0 as u16));
                 // Alt+F4 must reach nobody, F10 must not open a menu.
@@ -228,7 +231,24 @@ pub fn register() -> Result<()> {
                 return Err(Error::from_thread());
             }
         }
+        // For as long as the program runs: this thread makes all the windows.
+        SetWindowsHookExW(WH_CBT, Some(stay), None, GetCurrentThreadId())?;
         Ok(())
+    }
+}
+
+/// A window of the bar is never minimized, whoever asks for it: Windows asks here before it does it.
+unsafe extern "system" fn stay(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+    unsafe {
+        let minimize = [SW_MINIMIZE, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_FORCEMINIMIZE].iter().any(|s| s.0 == (l.0 & 0xffff) as i32);
+        if code == HCBT_MINMAX as i32 && minimize {
+            let mut class = [0u16; 16];
+            let n = GetClassNameW(HWND(w.0 as _), &mut class) as usize;
+            if class[..n] == *CLASS.as_wide() {
+                return LRESULT(1);
+            }
+        }
+        CallNextHookEx(None, code, w, l)
     }
 }
 
