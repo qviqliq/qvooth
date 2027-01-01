@@ -1,12 +1,15 @@
 //! Mouse cursors: ready-made sets fetched from their authors when first chosen, checked against the
 //! sum noted here, and put in place for this user only. What was there before can be brought back.
+use crate::image::Pixels;
 use crate::util;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use windows::core::HSTRING;
+use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
-use windows::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPIF_SENDCHANGE, SPI_SETCURSORS};
+use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub struct Set {
     pub id: &'static str,
@@ -124,6 +127,78 @@ pub fn own_name(root: &Path) -> String {
     noted.lines().find_map(|l| l.strip_prefix('\t')).unwrap_or_default().to_string()
 }
 
+/// The side of one cursor in a preview, and how many stand side by side.
+pub const CELL: u32 = 48;
+pub const SHOWN: [&str; 5] = ["Arrow", "Hand", "IBeam", "Wait", "SizeAll"];
+
+/// The picture of a set, drawn beforehand so that it is there before the set is.
+pub fn preview(id: &str) -> Option<Pixels> {
+    let bgra: &[u8] = match id {
+        "googledot-black" => include_bytes!("../previews/googledot-black.bgra"),
+        "googledot-blue" => include_bytes!("../previews/googledot-blue.bgra"),
+        "bibata-ice" => include_bytes!("../previews/bibata-ice.bgra"),
+        "bibata-classic" => include_bytes!("../previews/bibata-classic.bgra"),
+        "bibata-amber" => include_bytes!("../previews/bibata-amber.bgra"),
+        "bibata-pink" => include_bytes!("../previews/bibata-pink.bgra"),
+        "breezex-light" => include_bytes!("../previews/breezex-light.bgra"),
+        "fuchsia" => include_bytes!("../previews/fuchsia.bgra"),
+        "banana" => include_bytes!("../previews/banana.bgra"),
+        "macos" => include_bytes!("../previews/macos.bgra"),
+        _ => return None,
+    };
+    Some(Pixels { w: CELL * 5, h: CELL, bgra: bgra.to_vec() })
+}
+
+/// A strip of the cursors in `files`, as premultiplied BGRA. Where there is no file, Windows' own.
+fn strip(files: &[Option<PathBuf>; 5]) -> Option<Pixels> {
+    let (w, h) = (CELL * 5, CELL);
+    unsafe {
+        let dc = CreateCompatibleDC(None);
+        let info = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w as i32, biHeight: -(h as i32), biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
+        let mut bits = std::ptr::null_mut();
+        let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0);
+        let done = bitmap.ok().map(|bitmap| {
+            let old = SelectObject(dc, bitmap.into());
+            for (i, (file, own)) in files.iter().zip([IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_WAIT, IDC_SIZEALL]).enumerate() {
+                let loaded = file.as_ref().and_then(|f| LoadImageW(None, &HSTRING::from(f.as_os_str()), IMAGE_CURSOR, CELL as i32, CELL as i32, LR_LOADFROMFILE).ok());
+                let (cursor, ours) = match loaded {
+                    Some(h) => (HCURSOR(h.0), true),
+                    None => (LoadCursorW(None, own).unwrap_or_default(), false),
+                };
+                let _ = DrawIconEx(dc, (i as u32 * CELL) as i32, 0, cursor.into(), CELL as i32, CELL as i32, 0, None, DI_NORMAL);
+                if ours {
+                    let _ = DestroyCursor(cursor);
+                }
+            }
+            let bgra = std::slice::from_raw_parts(bits.cast::<u8>(), (w * h * 4) as usize).to_vec();
+            SelectObject(dc, old);
+            let _ = DeleteObject(bitmap.into());
+            Pixels { w, h, bgra }
+        });
+        let _ = DeleteDC(dc);
+        done
+    }
+}
+
+#[cfg(test)]
+fn shown(found: &[(&str, PathBuf)]) -> [Option<PathBuf>; 5] {
+    SHOWN.map(|role| found.iter().find(|f| f.0 == role).map(|f| f.1.clone()))
+}
+
+/// The user's own cursors: as noted before a set was put in place, or as they are now.
+pub fn own_preview(root: &Path) -> Option<Pixels> {
+    let noted = if is_ours(&current()) { std::fs::read_to_string(root.join(MINE)).unwrap_or_default() } else { String::new() };
+    let file = |role: &str| {
+        let now = if is_ours(&current()) {
+            noted.lines().find_map(|l| l.split_once('\t').filter(|(n, _)| *n == role).map(|(_, v)| v.to_string()))
+        } else {
+            util::reg_text(HKEY_CURRENT_USER, KEY, role)
+        };
+        now.filter(|v| !v.is_empty()).map(PathBuf::from)
+    };
+    strip(&SHOWN.map(file))
+}
+
 fn reload() {
     unsafe {
         let _ = SystemParametersInfoW(SPI_SETCURSORS, 0, None, SPIF_SENDCHANGE);
@@ -178,6 +253,23 @@ mod tests {
             let found: Vec<&str> = files(&root.join(s.id)).iter().map(|f| f.0).collect();
             assert!(found.len() >= 15, "{} has only {found:?}", s.id);
             assert!(unpack(&root, s, &zip[1..]).is_err() && have(&root, s.id));
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Draws the pictures the settings page shows, from the same archives.
+    #[test]
+    #[ignore]
+    fn writes_the_previews() {
+        let zips = PathBuf::from(std::env::var_os("QVOOTH_CURSOR_ZIPS").expect("QVOOTH_CURSOR_ZIPS"));
+        let root = std::env::temp_dir().join(format!("qvooth-previews-{}", std::process::id()));
+        let to = Path::new(env!("CARGO_MANIFEST_DIR")).join("previews");
+        std::fs::create_dir_all(&to).unwrap();
+        for s in &SETS {
+            unpack(&root, s, &std::fs::read(zips.join(s.url.rsplit('/').next().unwrap())).unwrap()).unwrap();
+            let pixels = strip(&shown(&files(&root.join(s.id)))).unwrap();
+            assert!(pixels.bgra.as_chunks::<4>().0.iter().filter(|p| p[3] > 0).count() > 500, "{} is blank", s.id);
+            std::fs::write(to.join(format!("{}.bgra", s.id)), pixels.bgra).unwrap();
         }
         std::fs::remove_dir_all(root).unwrap();
     }

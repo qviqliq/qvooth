@@ -428,6 +428,8 @@ pub struct State {
     /// The set of cursors being fetched, and why the last one did not arrive.
     pub cursor_busy: Option<&'static str>,
     pub cursor_error: Option<String>,
+    /// A picture of each set; under the empty name, of the user's own cursors.
+    pub cursor_pictures: Vec<(&'static str, Rc<Bitmap>)>,
     /// Why there is no downloading here.
     pub no_downloads: Option<String>,
     /// Devices already said to be low.
@@ -478,6 +480,7 @@ impl State {
             prefs: None,
             cursor_busy: None,
             cursor_error: None,
+            cursor_pictures: vec![],
             no_downloads: None,
             wins: vec![],
             owner: Default::default(),

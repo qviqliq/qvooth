@@ -193,6 +193,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         _ => match name.split_once('-') {
             Some(("settings", p)) => {
                 st.prefs = Some(qvooth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true });
+                st.cursor_pictures = crate::views::settings::cursor_pictures();
                 What::Settings(page(p)?)
             }
             Some(("widget", i)) => What::Widget(island(i)?),

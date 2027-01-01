@@ -1528,6 +1528,7 @@ impl App {
                 for (g, t) in c.bar.names.iter().enumerate() {
                     self.st.drafts.insert(Field::Island(g as u8), TextBox::new(t));
                 }
+                self.st.cursor_pictures = crate::views::settings::cursor_pictures();
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
             }

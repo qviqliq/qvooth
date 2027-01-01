@@ -166,6 +166,19 @@ impl List<'_, '_, '_> {
         // Whoever cannot see the row hears which one it is.
         self.ui.out.spots[from..].iter_mut().for_each(|s| s.detail = title.into());
     }
+    /// A button with a picture of the cursors before it.
+    fn cursor(&mut self, title: &str, sub: &str, id: &str, label: &str, act: Act) {
+        const TILE: f32 = 166.0;
+        let w = self.ui.p.measure(label, 13.0, 600) + 32.0;
+        let Some(q) = self.row(title, sub, TILE + 10.0 + w) else { return };
+        if let Some((_, picture)) = self.ui.st.cursor_pictures.iter().find(|p| p.0 == id) {
+            let tile = rect(q.right() - w - 10.0 - TILE, q.cy() - 20.0, TILE, 40.0);
+            // Neither black nor white cursors are lost on grey.
+            self.ui.p.fill(tile, 11.0, qvooth_core::color::rgb(0x8d93a1));
+            self.ui.p.image(picture, tile.center(160.0, 32.0), 0.0, 1.0);
+        }
+        self.ui.button(rect(q.right() - w, q.cy() - 16.0, w, 32.0), None, label, Kind::Normal, act).detail = title.into();
+    }
     fn button(&mut self, title: &str, sub: &str, label: &str, act: Act) {
         let w = self.ui.p.measure(label, 13.0, 600) + 32.0;
         if let Some(q) = self.row(title, sub, w) {
@@ -541,15 +554,23 @@ fn animating(l: &mut List) {
     l.note(tr("Games over the whole screen are not animated."));
 }
 
+/// Read once when the settings are opened.
+pub fn cursor_pictures() -> Vec<(&'static str, Rc<qvooth_compose::Bitmap>)> {
+    use qvooth_platform::cursors;
+    let own = cursors::own_preview(&qvooth_platform::util::data_dir().join("cursors")).map(|p| ("", p));
+    let sets = cursors::SETS.iter().filter_map(|s| cursors::preview(s.id).map(|p| (s.id, p)));
+    own.into_iter().chain(sets).map(|(id, p)| (id, qvooth_compose::Bitmap::new(p.w, p.h, p.bgra))).collect()
+}
+
 fn pointing(l: &mut List) {
     let st = l.ui.st;
     let now = st.cfg.look.cursors.as_str();
     let root = qvooth_platform::util::data_dir().join("cursors");
     let chosen = |l: &mut List, title: &str, sub: &str, id: &str, here: bool| {
         if now == id {
-            l.button(title, sub, tr("Chosen"), Act::None);
+            l.cursor(title, sub, id, tr("Chosen"), Act::None);
         } else {
-            l.button(title, sub, if here { tr("Choose") } else { tr("Get it") }, Act::Cursors(id.into()));
+            l.cursor(title, sub, id, if here { tr("Choose") } else { tr("Get it") }, Act::Cursors(id.into()));
         }
     };
     if let Some(e) = &st.cursor_error {
@@ -560,7 +581,7 @@ fn pointing(l: &mut List) {
     l.section(tr("Sets"));
     for s in &qvooth_platform::cursors::SETS {
         if st.cursor_busy == Some(s.id) {
-            l.button(tr(s.name), tr("Downloading…"), "…", Act::None);
+            l.cursor(tr(s.name), tr("Downloading…"), s.id, "…", Act::None);
             continue;
         }
         let here = qvooth_platform::cursors::have(&root, s.id);
