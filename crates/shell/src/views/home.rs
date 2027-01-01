@@ -158,7 +158,7 @@ fn media(ui: &mut Ui, r: Rect) {
     }
     a.cut_left(14.0);
     let mut top = a.cut_top(40.0);
-    if t.sources > 1 {
+    if t.players.len() > 1 {
         let b = top.cut_right(30.0);
         ui.icon_button(rect(b.x, b.y, 28.0, 28.0), g::CAST, tr("Another player"), Act::Media(qvooth_platform::media::Cmd::Other));
     }

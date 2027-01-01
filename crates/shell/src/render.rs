@@ -567,7 +567,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         can_next: true,
         can_prev: true,
         can_seek: true,
-        sources: 2,
+        players: ["MSEdge", "Notes"].map(|app| os::media::Player { app: app.into(), playing: app == "MSEdge", can_next: true, can_prev: true }).into(),
     });
     let dev = |id: &str, name: &str, h| os::audio::Device { id: id.into(), name: name.into(), headphones: h };
     let ses = |exe: &str, volume, muted| os::audio::Session { exe: exe.into(), volume, muted, playing: true };

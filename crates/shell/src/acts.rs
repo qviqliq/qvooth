@@ -134,6 +134,12 @@ impl App {
                         self.dirty |= topic::MEDIA;
                     }
                 }
+                if let (media::Cmd::At(k, media::Press::Toggle), Some(t)) = (c, &mut self.st.track) {
+                    if let Some(p) = t.players.iter_mut().find(|p| p.key() == k) {
+                        p.playing ^= true;
+                        self.dirty |= topic::MEDIA;
+                    }
+                }
                 let _ = self.to.media.send(c);
             }
             Act::Timer(s) => self.timer(s, false),

@@ -6,6 +6,26 @@ those who use Qvooth: what they will notice, in plain words.
 English is what GitHub shows. The same in another language goes into a comment, which GitHub hides and the program reads: a line
 `<!-- ru -->` (or `pl`), a line `<!--`, the text, and a line `<!-- end -->`.
 
+## 1.15.0
+
+### New
+
+- Point at a player on the bar: previous, pause or play, and next stand under the picture of its window. They control that very player, even when another one is playing.
+
+<!-- ru -->
+<!--
+### Новое
+
+- Наведите на значок плеера на панели: под картинкой окна есть кнопки «предыдущая», «пауза/играть» и «следующая». Они управляют именно этим плеером, даже если играет другой.
+<!-- end -->
+
+<!-- pl -->
+<!--
+### Nowości
+
+- Wskaż odtwarzacz na pasku: pod podglądem okna są przyciski „poprzedni”, „pauza/odtwórz” i „następny”. Sterują właśnie tym odtwarzaczem, nawet gdy gra inny.
+<!-- end -->
+
 ## 1.14.0
 
 ### New

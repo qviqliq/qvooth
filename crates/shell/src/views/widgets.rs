@@ -2,17 +2,21 @@
 use super::bar::*;
 use crate::state::*;
 use crate::ui::*;
+use qvooth_core::color::{rgb, Color};
 use qvooth_core::config::{Count, Island, Seat};
 use qvooth_core::date::{span, Date, DAY};
 use qvooth_core::i18n::{capital, plural, tr, weekday, weekday_short};
 use qvooth_core::usage::{seats, Plan, Window};
 use qvooth_core::{rect, Rect};
+use qvooth_platform::media::{Cmd, Player, Press};
 use qvooth_platform::wins::Win;
 
 const PAD: f32 = 18.0;
 const TOP: usize = 6;
 /// One window among those of an app.
 pub const PREVIEW: (f32, f32) = (230.0, 170.0);
+/// The buttons of a player below its windows.
+const KEYS: f32 = 42.0;
 
 pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     let max = ctx.h - 90.0;
@@ -21,7 +25,8 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
         What::Windows(id) => {
             let n = windows(st, id).len().max(1);
             let cols = n.min(4) as f32;
-            (cols * 236.0 + 20.0, (n.div_ceil(4) as f32 * 176.0 + 20.0).min(max))
+            let keys = if st.player_of(id).is_some() { KEYS } else { 0.0 };
+            (cols * 236.0 + 20.0, (n.div_ceil(4) as f32 * 176.0 + 20.0 + keys).min(max))
         }
         What::Widget(i) => match i {
             Island::Memory | Island::Cpu => (340.0, PAD * 2.0 + 30.0 + 92.0 + 34.0 + TOP as f32 * 38.0),
@@ -515,6 +520,24 @@ fn app_windows(ui: &mut Ui, id: &str) {
         }
         ui.spot(r, &w.title, 15.0, Act::Window(w.hwnd)).role = Role::Radio(on);
         preview(ui, w, r, true);
+    }
+    if let Some(p) = st.player_of(id) {
+        let mut a = ui.p.area();
+        player_keys(ui, a.cut_bottom(KEYS + 14.0).center(128.0, 32.0), p);
+    }
+}
+fn player_keys(ui: &mut Ui, r: Rect, p: &Player) {
+    let c = ui.c;
+    let [back, play, on] = [0.0, 48.0, 96.0].map(|x| rect(r.x + x, r.y, 32.0, 32.0));
+    let act = |press| Act::Media(Cmd::At(p.key(), press));
+    if p.can_prev {
+        ui.icon_button(back, g::PREV, tr("Previous"), act(Press::Prev));
+    }
+    ui.p.circle(play.cx(), play.cy(), 16.0, c.text);
+    ui.p.icon(if p.playing { g::PAUSE } else { g::PLAY }, play, 14.0, if c.dark { rgb(0x111114) } else { Color::WHITE });
+    ui.spot(play, if p.playing { tr("Pause") } else { tr("Play") }, 16.0, act(Press::Toggle));
+    if p.can_next {
+        ui.icon_button(on, g::NEXT, tr("Next"), act(Press::Next));
     }
 }
 /// The name of a window and what it looks like now. `closes`: with a button for that.

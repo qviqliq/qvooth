@@ -619,6 +619,13 @@ impl State {
         known.extend(self.app(&t.app).map(|a| a.target.as_str()));
         player_session(&t.app, t.playing, &known, &self.sound.sessions)
     }
+    /// The player among the windows of an app, so that its buttons can stand with them.
+    pub fn player_of(&self, id: &str) -> Option<&os::media::Player> {
+        let windows: Vec<_> = self.wins.iter().filter(|w| self.owner.get(&w.hwnd).is_some_and(|o| o == id)).collect();
+        let players = &self.track.as_ref()?.players;
+        let named = |p: &&os::media::Player| p.app.eq_ignore_ascii_case(id) || windows.iter().any(|w| p.app.eq_ignore_ascii_case(&w.aumid));
+        players.iter().find(named).or_else(|| players.iter().find(|p| windows.iter().any(|w| plays_as(&p.app.to_lowercase(), &w.exe))))
+    }
     pub fn app(&self, id: &str) -> Option<&os::apps::App> {
         self.apps.iter().find(|a| a.id == id)
     }
@@ -717,6 +724,15 @@ impl State {
     }
 }
 
+/// Does the player Windows calls `id`, in small letters, look like this program?
+fn plays_as(id: &str, exe: &str) -> bool {
+    let exe = exe.to_lowercase();
+    // A package is named `Family_hash!App`, and its programs live in a folder that starts with `Family_`.
+    let family = id.split_once('!').and_then(|(f, _)| f.split_once('_')).map(|(f, _)| format!(r"\windowsapps\{f}_"));
+    let stem = os::util::file_stem(&exe);
+    family.is_some_and(|f| exe.contains(&f)) || (stem.len() >= 3 && id.contains(&stem))
+}
+
 /// Which program's sound belongs to the player Windows calls `id`. `known` are programs seen
 /// under that name; players without a window are found by their name.
 fn player_session<'a>(id: &str, playing: bool, known: &[&str], sessions: &'a [os::audio::Session]) -> Option<&'a os::audio::Session> {
@@ -725,14 +741,7 @@ fn player_session<'a>(id: &str, playing: bool, known: &[&str], sessions: &'a [os
         return Some(s);
     }
     let id = id.to_lowercase();
-    // A package is named `Family_hash!App`, and its programs live in a folder that starts with `Family_`.
-    let family = id.split_once('!').and_then(|(f, _)| f.split_once('_')).map(|(f, _)| format!(r"\windowsapps\{f}_"));
-    let named = |s: &&os::audio::Session| {
-        let exe = s.exe.to_lowercase();
-        let stem = os::util::file_stem(&exe);
-        family.as_ref().is_some_and(|f| exe.contains(f)) || (stem.len() >= 3 && id.contains(&stem))
-    };
-    if let Some(s) = programs().find(named) {
+    if let Some(s) = programs().find(|s| plays_as(&id, &s.exe)) {
         return Some(s);
     }
     // The only program that makes a sound while something plays is the one.
@@ -756,6 +765,34 @@ mod tests {
         assert_eq!(found("308046B0AF4A39CB", &[]), None);
         assert_eq!(player_session("308046B0AF4A39CB", true, &[], &all[..2]).map(|s| s.playing), Some(true));
         assert!(player_session("308046B0AF4A39CB", false, &[], &all[..2]).is_none());
+    }
+    #[test]
+    fn each_player_stands_with_its_own_windows() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, polish: false });
+        let win = |hwnd, aumid: &str, exe: &str| os::wins::Win { hwnd, title: "w".into(), aumid: aumid.into(), exe: exe.into(), pid: 1, minimized: false, monitor: 1 };
+        st.wins = vec![win(1, "", r"C:\Programs\MusiQ\MusiQ.exe"), win(2, "Opera.GX.1", r"C:\Opera\opera.exe"), win(3, "", r"C:\Windows\notepad.exe")];
+        st.owner = [(1, "musiq"), (2, "opera"), (3, "notepad")].map(|(h, o)| (h, o.to_string())).into();
+        let player = |app: &str, playing| os::media::Player { app: app.into(), playing, can_next: true, can_prev: true };
+        assert!(st.player_of("musiq").is_none());
+        // The one that is followed is Opera; MusiQ is paused and has its buttons all the same.
+        st.track = Some(os::media::Track {
+            app: "Opera.GX.1".into(),
+            title: "t".into(),
+            artist: String::new(),
+            cover: None,
+            playing: true,
+            position: 0.0,
+            duration: 0.0,
+            at: Instant::now(),
+            can_next: false,
+            can_prev: false,
+            can_seek: false,
+            players: vec![player("MusiQ.exe", false), player("Opera.GX.1", true)],
+        });
+        let found = |id| st.player_of(id).map(|p| (p.app.as_str(), p.playing));
+        assert_eq!(found("musiq"), Some(("MusiQ.exe", false)));
+        assert_eq!(found("opera"), Some(("Opera.GX.1", true)));
+        assert_eq!(found("notepad"), None);
     }
     #[test]
     fn a_holiday_lasts_all_day() {
