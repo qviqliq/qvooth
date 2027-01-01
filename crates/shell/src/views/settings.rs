@@ -29,6 +29,7 @@ fn page(p: Page) -> (char, &'static str) {
         Page::Feeds => (g::GLOBE, tr("Weather and accounts")),
         Page::Privacy => (g::SHIELD, tr("Privacy")),
         Page::Downloads => (g::DOWNLOAD, tr("Downloads")),
+        Page::Cursors => (g::MOUSE, tr("Cursors")),
         Page::Animations => (g::PLAY, tr("Animations")),
         Page::About => (g::INFO, tr("About")),
     }
@@ -45,7 +46,7 @@ pub fn draw(ui: &mut Ui, p: Page) {
     ui.text(qvooth_core::APP, top, 15.0, 600, c.text);
     nav.cut_top(6.0);
     for x in Page::ALL {
-        let r = nav.cut_top(40.0).inset(0.0, 1.5);
+        let r = nav.cut_top(37.0).inset(0.0, 1.5);
         let on = x == p;
         let (gl, name) = page(x);
         if on {
@@ -475,6 +476,7 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(qvooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::Downloads => downloading(l),
+        Page::Cursors => pointing(l),
         Page::Animations => animating(l),
         Page::About => {
             l.section(qvooth_core::APP);
@@ -537,6 +539,35 @@ fn animating(l: &mut List) {
     l.pick(tr("Closing effect"), "", picks!(a.gone, animations.gone; tr("Shatter") => Gone::Shatter, tr("Thanos snap") => Gone::Thanos, tr("Old TV") => Gone::Tv, tr("Melt") => Gone::Melt));
     l.pick(tr("Speed"), "", picks!(a.pace, animations.pace; tr("Fast") => Pace::Fast, tr("Usual") => Pace::Usual, tr("Slow") => Pace::Slow));
     l.note(tr("Games over the whole screen are not animated."));
+}
+
+fn pointing(l: &mut List) {
+    let st = l.ui.st;
+    let now = st.cfg.look.cursors.as_str();
+    let root = qvooth_platform::util::data_dir().join("cursors");
+    let chosen = |l: &mut List, title: &str, sub: &str, id: &str, here: bool| {
+        if now == id {
+            l.button(title, sub, tr("Chosen"), Act::None);
+        } else {
+            l.button(title, sub, if here { tr("Choose") } else { tr("Get it") }, Act::Cursors(id.into()));
+        }
+    };
+    if let Some(e) = &st.cursor_error {
+        l.note(e);
+    }
+    let own = qvooth_platform::cursors::own_name(&root);
+    chosen(l, tr("My cursor"), &own, "", true);
+    l.section(tr("Sets"));
+    for s in &qvooth_platform::cursors::SETS {
+        if st.cursor_busy == Some(s.id) {
+            l.button(tr(s.name), tr("Downloading…"), "…", Act::None);
+            continue;
+        }
+        let here = qvooth_platform::cursors::have(&root, s.id);
+        let size = format!("{:.1} {}", s.size as f64 / 1e6, tr("MB"));
+        chosen(l, tr(s.name), if here { tr("Downloaded") } else { &size }, s.id, here);
+    }
+    l.note(tr("Cursors by ful1e5 (github.com/ful1e5), GPL-3.0. A set is fetched from there when you first choose it."));
 }
 
 /// Limits from anywhere, in the format of `usage::own`.

@@ -955,6 +955,14 @@ impl App {
                 }
             }
             Msg::Downloads(c) => self.downloaded(c),
+            Msg::Cursors(id, done) => {
+                self.st.cursor_busy = None;
+                match done {
+                    Ok(()) => self.use_cursors(id),
+                    Err(e) => self.st.cursor_error = Some(e),
+                }
+                self.dirty |= topic::VIEW;
+            }
             Msg::Weather(w) => match w {
                 Some(w) => {
                     st.weather = Some(w);
@@ -1976,6 +1984,32 @@ impl App {
                 self.downloads = Some(d);
             }
             Err(e) => self.st.no_downloads = Some(e),
+        }
+    }
+    /// Use a set of cursors, fetching it first if it is not here; empty: the ones from before.
+    pub fn cursors(&mut self, id: &str) {
+        if self.run.trial || self.run.hands_off || self.st.cursor_busy.is_some() {
+            return;
+        }
+        self.st.cursor_error = None;
+        let root = util::data_dir().join("cursors");
+        match qvooth_platform::cursors::set(id) {
+            None => {
+                qvooth_platform::cursors::restore(&root);
+                self.set(|c| c.look.cursors.clear());
+            }
+            Some(s) if qvooth_platform::cursors::have(&root, s.id) => self.use_cursors(s.id),
+            Some(s) => {
+                self.st.cursor_busy = Some(s.id);
+                jobs::cursors(&self.link, s);
+            }
+        }
+        self.dirty |= topic::VIEW;
+    }
+    fn use_cursors(&mut self, id: &str) {
+        match qvooth_platform::cursors::apply(&util::data_dir().join("cursors"), id) {
+            Ok(()) => self.set(|c| c.look.cursors = id.into()),
+            Err(e) => self.st.cursor_error = Some(e),
         }
     }
     fn start_animations(&mut self) {

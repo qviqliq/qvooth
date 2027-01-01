@@ -69,6 +69,8 @@ pub enum Msg {
     /// Colour under the pointer while picking; `true` when it was clicked.
     Picked(Option<(Color, i32, i32, bool)>),
     Downloads(qvooth_downloads::Change),
+    /// A set of cursors has arrived, or why not.
+    Cursors(&'static str, Result<(), String>),
     ChosenFolder(String),
 }
 
@@ -541,4 +543,14 @@ pub fn print_devices() {
         })
         .collect();
     let _ = std::io::stdout().write_all(serde_json::to_string(&list).unwrap_or_default().as_bytes());
+}
+
+/// Fetch a set of cursors from its author and unpack it.
+pub fn cursors(link: &Link, set: &'static qvooth_platform::cursors::Set) {
+    let link = link.clone();
+    qvooth_platform::util::thread("cursors", move || {
+        let root = qvooth_platform::util::data_dir().join("cursors");
+        let done = qvooth_platform::web::fetch(set.url, set.size as usize, |_| {}).map_err(|e| e.message()).and_then(|zip| qvooth_platform::cursors::unpack(&root, set, &zip));
+        link.send(Msg::Cursors(set.id, done));
+    });
 }

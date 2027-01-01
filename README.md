@@ -48,6 +48,9 @@ Battery levels of wireless devices are read by code from
 - Nothing is injected into other programs, so games and anti-cheat are not touched. Games over the whole screen are not animated.
 - The idea and the effects follow the Windhawk mod "Windows Animations" by ReDrag (MIT); the code is new.
 
+**Mouse cursors**
+- Settings → Cursors: ten sets by [ful1e5](https://github.com/ful1e5) (GPL-3.0), fetched from their releases when first chosen and checked by their SHA-256. One click brings your own cursor back.
+
 **Downloads**
 - A download manager inside, built on the engine of [Prism](https://github.com/FortoGraphy/prism-download-manager), used unchanged: several connections per file, pause and resume.
 - The list opens from the arrow button in quick settings: paste a link, pause, resume, open the folder.

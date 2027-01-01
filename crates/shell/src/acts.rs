@@ -372,6 +372,7 @@ impl App {
                 }
             }
             Act::Pref(p) => self.prefer(p),
+            Act::Cursors(id) => self.cursors(&id),
             Act::PickFolder => {
                 self.close(false);
                 jobs::choose_folder(&self.link);

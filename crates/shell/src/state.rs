@@ -75,6 +75,7 @@ pub enum Menu {
 pub enum Page {
     General,
     Look,
+    Cursors,
     Bar,
     Home,
     Search,
@@ -88,7 +89,7 @@ pub enum Page {
     About,
 }
 impl Page {
-    pub const ALL: [Page; 13] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Downloads, Page::Animations, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 14] = [Page::General, Page::Look, Page::Cursors, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Downloads, Page::Animations, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -221,6 +222,8 @@ pub enum Act {
     TrayMenu(usize),
     Download(Download, String),
     Pref(qvooth_downloads::Pref),
+    /// Use a set of cursors; empty: the ones from before.
+    Cursors(String),
     PickFolder,
     Wallpaper(String),
     ScreenDay(i64),
@@ -422,6 +425,9 @@ pub struct State {
     pub devices: Option<Option<Vec<qvooth_core::devices::Device>>>,
     pub downloads: Vec<qvooth_downloads::Row>,
     pub prefs: Option<qvooth_downloads::Prefs>,
+    /// The set of cursors being fetched, and why the last one did not arrive.
+    pub cursor_busy: Option<&'static str>,
+    pub cursor_error: Option<String>,
     /// Why there is no downloading here.
     pub no_downloads: Option<String>,
     /// Devices already said to be low.
@@ -470,6 +476,8 @@ impl State {
             apps: vec![],
             downloads: vec![],
             prefs: None,
+            cursor_busy: None,
+            cursor_error: None,
             no_downloads: None,
             wins: vec![],
             owner: Default::default(),
