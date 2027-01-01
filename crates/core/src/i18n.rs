@@ -12,6 +12,16 @@ pub fn set_russian(on: bool) {
 pub fn russian() -> bool {
     RUSSIAN.load(Ordering::Relaxed)
 }
+/// The language in use, in two letters.
+pub fn code() -> &'static str {
+    if russian() {
+        "ru"
+    } else if polish() {
+        "pl"
+    } else {
+        "en"
+    }
+}
 /// Numbers are written with a decimal comma.
 pub fn comma() -> bool {
     polish() || russian()

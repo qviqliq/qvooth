@@ -3229,7 +3229,7 @@ dependencies = [
 
 [[package]]
 name = "qvooth-anim"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "qvooth-core",
  "windows 0.62.2",
@@ -3237,7 +3237,7 @@ dependencies = [
 
 [[package]]
 name = "qvooth-compose"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "qvooth-motion",
  "qvooth-shapes",
@@ -3248,7 +3248,7 @@ dependencies = [
 
 [[package]]
 name = "qvooth-core"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "qvooth-shapes",
  "serde",
@@ -3258,7 +3258,7 @@ dependencies = [
 
 [[package]]
 name = "qvooth-downloads"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "prism-core",
  "prism-engine",
@@ -3272,11 +3272,11 @@ dependencies = [
 
 [[package]]
 name = "qvooth-motion"
-version = "1.12.0"
+version = "1.13.0"
 
 [[package]]
 name = "qvooth-platform"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "qvooth-core",
  "windows 0.62.2",
@@ -3286,14 +3286,14 @@ dependencies = [
 
 [[package]]
 name = "qvooth-shapes"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "qvooth-shell"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "batteryhub",
  "qvooth-anim",

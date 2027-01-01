@@ -246,6 +246,20 @@ fn forward(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
 
 const RAISE: usize = 1;
 
+/// A program that wants to show or hide a button on the taskbar asks the window called `Shell_TrayWnd`
+/// where its list of buttons is. Found on this one, without that note, it is told there is none, and a
+/// window it had taken off the list never comes back. So the note on Explorer's window is copied here.
+const BUTTONS: PCWSTR = w!("TaskbandHWND");
+fn point_at_buttons(h: HWND) {
+    let Some(real) = explorer() else { return };
+    unsafe {
+        let list = GetPropW(real, BUTTONS);
+        if !list.is_invalid() && GetPropW(h, BUTTONS) != list {
+            let _ = SetPropW(h, BUTTONS, Some(list));
+        }
+    }
+}
+
 unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         match m {
@@ -281,6 +295,8 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 ok
             }
             WM_TIMER => {
+                // Explorer may have started anew.
+                point_at_buttons(h);
                 // Explorer raises its own window now and then; whoever is in front gets the icons.
                 if FindWindowW(w!("Shell_TrayWnd"), None).is_ok_and(|f| f != h) {
                     let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -303,6 +319,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 LRESULT(0)
             }
             WM_DESTROY => {
+                let _ = RemovePropW(h, BUTTONS);
                 HOST.with_borrow_mut(|host| host.as_mut().map(keep));
                 PostQuitMessage(0);
                 LRESULT(0)
@@ -333,6 +350,7 @@ pub fn start(post: Post<Event>, file: std::path::PathBuf) {
         let _ = CreateWindowExW(Default::default(), w!("Static"), None, WS_CHILD, 0, 0, 0, 0, Some(h), None, Some(hi.into()), None);
         // Programs running as administrator are allowed to talk to us, and so are the ones below.
         let _ = ChangeWindowMessageFilterEx(h, WM_COPYDATA, MSGFLT_ALLOW, None);
+        point_at_buttons(h);
         let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         WINDOW.store(id(h), Relaxed);
         SetTimer(Some(h), RAISE, 2000, None);

@@ -4,7 +4,7 @@ use crate::state::*;
 use crate::ui::*;
 use qvooth_compose::painter::Shared;
 use qvooth_core::i18n::tr;
-use qvooth_core::release::{Note, Release, Version};
+use qvooth_core::release::{in_language, Note, Release, Version};
 use qvooth_core::{rect, Rect};
 
 const W: f32 = 440.0;
@@ -17,11 +17,11 @@ const NOTES: f32 = 280.0;
 /// Each note with its place in a column of this width, and the height of them all.
 fn places<'a>(sh: &Shared, r: &'a Release, w: f32) -> (Vec<(&'a Note, Rect)>, f32) {
     let mut y = 0.0;
-    let list = r.notes.iter().enumerate().map(|(i, n)| {
+    let list = in_language(&r.notes, qvooth_core::i18n::code()).iter().enumerate().map(|(i, n)| {
         let (text, x, size, weight, gap) = match n {
             Note::Head(t) => (t, 0.0, 12.5, 600, if i > 0 { 12.0 } else { 0.0 }),
             Note::Item(t) => (t, 16.0, 13.0, 400, 7.0),
-            Note::Text(t) => (t, 0.0, 13.0, 400, 7.0),
+            Note::Text(t) | Note::Lang(t) => (t, 0.0, 13.0, 400, 7.0),
         };
         let h = sh.measure(text, size, weight, Some(w - x)).1.ceil();
         y += if i > 0 { gap } else { 0.0 };
@@ -125,6 +125,8 @@ pub fn body(ui: &mut Ui) {
     for (n, at) in places(ui.p.shared(), r, w).0 {
         match n {
             Note::Head(t) => ui.text(t, at, 12.5, 600, c.dim),
+            // Only marks the parts; none is inside one.
+            Note::Lang(_) => {}
             Note::Text(t) => drop(ui.para(t, at, 13.0, c.text)),
             Note::Item(t) => {
                 ui.p.circle(5.0, at.y + 9.0, 2.2, c.accent);

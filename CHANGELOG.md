@@ -3,6 +3,51 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Qvooth: what they will notice, in plain words.
 
+English comes first. After a line `<!-- ru -->` or `<!-- pl -->` the same follows in that language, and the program shows the part
+in the language it runs in.
+
+## 1.13.0
+
+### New
+
+- Settings → Cursors: ten sets of mouse cursors with pictures of each. Your own cursor comes back with one click.
+
+### Better
+
+- "What is new" is shown in the language the program runs in.
+
+### Fixed
+
+- A program that had hidden its window, Discord for one, comes back to the bar when it shows the window again.
+
+<!-- ru -->
+
+### Новое
+
+- Настройки → Курсоры: десять наборов курсоров с картинками. Ваш курсор возвращается одним нажатием.
+
+### Лучше
+
+- «Что нового» показывается на языке программы.
+
+### Исправлено
+
+- Программа, прятавшая своё окно (например Discord), снова появляется на панели, когда показывает его.
+
+<!-- pl -->
+
+### Nowości
+
+- Ustawienia → Kursory: dziesięć zestawów kursorów z podglądem. Własny kursor wraca jednym kliknięciem.
+
+### Lepiej
+
+- „Co nowego” wyświetla się w języku programu.
+
+### Naprawione
+
+- Program, który ukrył swoje okno (np. Discord), wraca na pasek, gdy znów je pokaże.
+
 ## 1.10.0
 
 The program is now called **Qvooth** (before: Smooth RU). Version 1.6.1 cannot update itself to this one: download `Qvooth-Setup-1.10.0.exe` below and run it once. Settings and islands move over.

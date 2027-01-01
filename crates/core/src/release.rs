@@ -33,6 +33,17 @@ pub enum Note {
     Head(String),
     Item(String),
     Text(String),
+    /// What follows is in this language: `<!-- ru -->` in the text of a release.
+    Lang(String),
+}
+
+/// The part of the notes written in `lang`. What stands before the first mark is English, and is
+/// what everybody gets whose language has no part of its own.
+pub fn in_language<'a>(notes: &'a [Note], lang: &str) -> &'a [Note] {
+    let mut parts = notes.split(|n| matches!(n, Note::Lang(_)));
+    let english = parts.next().unwrap_or_default();
+    let marks = notes.iter().filter_map(|n| if let Note::Lang(l) = n { Some(l) } else { None });
+    marks.zip(parts).find(|(l, part)| *l == lang && !part.is_empty()).map_or(english, |(_, part)| part)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -82,7 +93,10 @@ fn notes(md: &str) -> Vec<Note> {
     // Whether the next line still belongs to the last one.
     let mut on = false;
     for l in md.lines().map(str::trim) {
-        if l.is_empty() || l.starts_with("<!--") {
+        if let Some(m) = l.strip_prefix("<!--").and_then(|m| m.strip_suffix("-->")).map(str::trim).filter(|m| m.len() == 2) {
+            v.push(Note::Lang(m.to_ascii_lowercase()));
+            on = false;
+        } else if l.is_empty() || l.starts_with("<!--") {
             on = false;
         } else if l.starts_with('#') {
             v.push(Note::Head(plain(l.trim_start_matches('#'))));
@@ -98,7 +112,7 @@ fn notes(md: &str) -> Vec<Note> {
         }
     }
     v.retain(|n| !matches!(n, Note::Head(t) | Note::Item(t) | Note::Text(t) if t.is_empty()));
-    v.truncate(60);
+    v.truncate(200);
     v
 }
 /// Without the signs that make words bold, and with links reduced to their words.
@@ -196,6 +210,14 @@ mod tests {
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "https://github.com/qviqliq/qvooth-shell/releases/download/v0.3.0/Qvooth-Setup-0.3.0.exe".into()), None);
         assert_eq!(answer(|v| v["assets"][0]["browser_download_url"] = "http://github.com/qviqliq/qvooth/releases/download/v0.3.0/Qvooth-Setup-0.3.0.exe".into()), None);
         assert_eq!(read(r#"{"message": "Not Found"}"#), None);
+    }
+    #[test]
+    fn notes_in_the_users_language() {
+        let all = notes("## New\n- One\n<!-- ru -->\n## Новое\n- Один\n<!-- pl -->\n<!-- a remark -->\n");
+        assert_eq!(in_language(&all, "ru"), [Note::Head("Новое".into()), Note::Item("Один".into())]);
+        for other in ["en", "pl", "de"] {
+            assert_eq!(in_language(&all, other), [Note::Head("New".into()), Note::Item("One".into())], "{other}");
+        }
     }
     #[test]
     fn told_once() {

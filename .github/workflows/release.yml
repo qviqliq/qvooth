@@ -35,4 +35,9 @@ jobs:
         run: |
           $file = "Qvooth-Setup-$env:VERSION.exe"
           Copy-Item target\release\qvooth.exe $file
-          gh release create $env:GITHUB_REF_NAME $file --title "Qvooth $env:VERSION" --generate-notes
+          # The text of the release is what CHANGELOG.md says under this version, in every language it says it.
+          $log = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $part = [regex]::Match($log, "(?ms)^## $([regex]::Escape($env:VERSION))\r?\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (-not $part) { throw "CHANGELOG.md says nothing about $env:VERSION" }
+          Set-Content notes.md $part -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME $file --title "Qvooth $env:VERSION" --notes-file notes.md

@@ -366,6 +366,11 @@ fn new_version(newer: bool) -> Update {
         Note::Head("Better".into()),
         item("Alt+Tab lays windows out wider than tall."),
         item("Notifications show the picture of whoever wrote."),
+        Note::Lang("ru".into()),
+        Note::Head("Новое".into()),
+        item("Настройки → Курсоры: десять наборов с картинками, ваш курсор возвращается одним нажатием."),
+        Note::Head("Лучше".into()),
+        item("«Что нового» показывается на языке программы."),
     ];
     let version = if newer { Version(own.0, own.1 + 1, 0) } else { own };
     let release = Release { version, notes, url: String::new(), api: String::new(), size: 1, sum: String::new(), page: String::new() };
