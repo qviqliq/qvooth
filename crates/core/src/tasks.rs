@@ -17,6 +17,23 @@ pub fn title_count(id: &str, title: &str) -> u32 {
     n.trim_end_matches('+').parse().unwrap_or(0)
 }
 
+/// Those of them that paint a red dot into their icon in the background when something is unread.
+const BADGING: [&str; 3] = ["telegram", "ayugram", "discord"];
+
+/// What the file of such a program is called, to find its background icon by; `None` for the others.
+pub fn badging(id: &str) -> Option<&'static str> {
+    let id = id.to_lowercase();
+    BADGING.into_iter().find(|m| id.contains(m))
+}
+
+/// Is there a red dot in this picture, `w` wide, four bytes a point, blue first? Lines do not count,
+/// such as the stroke through a muted microphone: a dot has a full square of three by three.
+pub fn red_dot(w: usize, bgra: &[u8]) -> bool {
+    let red: Vec<bool> = bgra.chunks_exact(4).map(|p| p[3] > 200 && p[2] > 180 && p[1] < 110 && p[0] < 110).collect();
+    let h = red.len().checked_div(w).unwrap_or(0);
+    (2..h).any(|y| (2..w).any(|x| (y - 2..=y).all(|j| (x - 2..=x).all(|i| red[j * w + i]))))
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Task {
     pub id: String,
@@ -180,6 +197,23 @@ mod tests {
         assert_eq!(match_app("", r"C:\L\Discord\app-1.0\Tool.exe", &apps), None);
         assert_eq!(match_app("Unknown", r"C:\L\tool.exe", &apps), None);
         assert_eq!(match_app("", "", &[("a", "")]), None);
+    }
+}
+
+#[cfg(test)]
+mod dots {
+    use super::{badging, red_dot};
+    fn picture(red: impl Fn(usize, usize) -> bool) -> Vec<u8> {
+        (0..256).flat_map(|i| if red(i % 16, i / 16) { [60, 60, 240, 255] } else { [255, 255, 255, 255] }).collect()
+    }
+    #[test]
+    fn a_dot_is_told_from_a_stroke() {
+        assert!(red_dot(16, &picture(|x, y| x >= 11 && y >= 11)));
+        assert!(!red_dot(16, &picture(|x, y| x == y || x == y + 1)));
+        assert!(!red_dot(16, &picture(|_, _| false)));
+        assert!(!red_dot(0, &[]));
+        assert_eq!(badging("com.squirrel.Discord.Discord"), Some("discord"));
+        assert_eq!(badging(r"C:\Slack\slack.exe"), None);
     }
 }
 

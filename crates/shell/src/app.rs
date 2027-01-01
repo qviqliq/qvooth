@@ -1723,7 +1723,8 @@ impl App {
                     self.set(|c| c.bar.groups.clone_from(&bar.groups));
                 }
                 self.st.tray = v;
-                self.dirty |= topic::TRAY;
+                // The dots on the app buttons come from these too.
+                self.dirty |= topic::TRAY | topic::APPS;
             }
             tray::Event::Balloon { hwnd, title, body } => {
                 let exe = self.st.tray.iter().find(|i| i.hwnd == hwnd).and_then(|i| util::process_path(tray::owner_pid(i))).unwrap_or_default();

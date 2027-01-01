@@ -398,7 +398,10 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Count(n) => {
             p.fill(r, r.h / 2.0, rgb(0xE5484D));
             let s = if *n > 99 { "99+".to_string() } else { n.to_string() };
-            p.text(&s, r, Ui::style(r.h * 0.72, 700, rgb(0xFFFFFF), Align::Center));
+            // None to tell: a plain dot.
+            if *n > 0 {
+                p.text(&s, r, Ui::style(r.h * 0.72, 700, rgb(0xFFFFFF), Align::Center));
+            }
         }
         // Four drops around a point.
         Drawn::Mark => {

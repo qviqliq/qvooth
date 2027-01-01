@@ -698,6 +698,13 @@ impl State {
         let told = self.notes.iter().filter(|n| n.at > since && n.aumid.eq_ignore_ascii_case(id)).count() as u32;
         said.max(told)
     }
+    /// Does the background icon of a program say that something is unread?
+    pub fn marked(&self, id: &str) -> bool {
+        let Some(file) = qvooth_core::tasks::badging(id) else { return false };
+        self.tray.iter().zip(&self.tray_keys).any(|(t, key)| {
+            key.strip_prefix("bg:").is_some_and(|k| k.starts_with(file)) && t.image.as_ref().is_some_and(|p| qvooth_core::tasks::red_dot(p.w as usize, &p.bgra))
+        })
+    }
     /// Does a program want the user?
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())

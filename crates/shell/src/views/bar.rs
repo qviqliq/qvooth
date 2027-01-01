@@ -488,7 +488,7 @@ fn group(f: &mut Flow, st: &State, i: Island) {
             if ids.iter().any(|id| st.task(id).is_some_and(|t| !t.windows.is_empty())) {
                 ui.p.fill(rect(r.cx() - 2.0, r.bottom() - 6.0, 4.0, 3.4), 1.7, c.faint);
             }
-            if ids.iter().any(|id| ui.st.waiting(id) > 0) {
+            if ids.iter().any(|id| ui.st.waiting(id) > 0 || ui.st.marked(id)) {
                 ui.p.circle(r.cx() + 10.0, r.cy() - 9.0, 3.5, qvooth_core::color::rgb(0xE5484D));
             }
         });
@@ -558,7 +558,8 @@ fn group(f: &mut Flow, st: &State, i: Island) {
     f.gap(5.0);
 }
 
-/// The number over the top right of an icon, if the program has something waiting.
+/// The number over the top right of an icon, if the program has something waiting; a dot if only its
+/// background icon says so.
 fn count(ui: &mut Ui, id: &str, icon: Rect) {
     let n = ui.st.waiting(id);
     if n > 0 {
@@ -568,6 +569,8 @@ fn count(ui: &mut Ui, id: &str, icon: Rect) {
             _ => 23.0,
         };
         ui.out.sprites.push(Sprite { key: format!("count:{id}"), r: rect(icon.right() + 6.0 - w, icon.y - 4.0, w, 14.0), draw: Drawn::Count(n), magnify: false });
+    } else if ui.st.marked(id) {
+        ui.out.sprites.push(Sprite { key: format!("count:{id}"), r: rect(icon.right() - 4.0, icon.y - 3.0, 10.0, 10.0), draw: Drawn::Count(0), magnify: false });
     }
 }
 

@@ -6,6 +6,26 @@ those who use Qvooth: what they will notice, in plain words.
 English is what GitHub shows. The same in another language goes into a comment, which GitHub hides and the program reads: a line
 `<!-- ru -->` (or `pl`), a line `<!--`, the text, and a line `<!-- end -->`.
 
+## 1.15.2
+
+### Fixed
+
+- Telegram and Discord show a red dot on their button when their background icon says something is unread.
+
+<!-- ru -->
+<!--
+### Исправлено
+
+- У Telegram и Discord на кнопке появляется красная точка, когда их значок в фоне показывает непрочитанное.
+<!-- end -->
+
+<!-- pl -->
+<!--
+### Naprawione
+
+- Telegram i Discord mają czerwoną kropkę na przycisku, gdy ich ikona w tle pokazuje nieprzeczytane.
+<!-- end -->
+
 ## 1.15.1
 
 ### Fixed
