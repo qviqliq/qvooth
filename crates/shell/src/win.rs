@@ -3,6 +3,7 @@
 use qvooth_platform::util::{hwnd, id};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::time::Duration;
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -44,6 +45,8 @@ pub enum Ev {
     Visible(bool),
     Power,
     Explorer,
+    /// A window of the bar is gone: everything has to be made anew.
+    Broken,
     /// The session ends; keep what must be kept.
     Ending,
     /// Another instance was started with this request.
@@ -67,12 +70,16 @@ thread_local! {
     static HIGH: Cell<u16> = const { Cell::new(0) };
     static CALLED: Cell<bool> = const { Cell::new(false) };
     static WATCHED: Cell<isize> = const { Cell::new(0) };
+    /// The windows that are meant to be on the screen.
+    static WANTED: RefCell<Vec<isize>> = const { RefCell::new(Vec::new()) };
     static IDS: Cell<[u32; 3]> = const { Cell::new([0; 3]) };
 }
 
 pub const WAKE: u32 = WM_APP + 1;
 /// Callback of the reserved strips.
 pub const STRIP: u32 = WM_APP + 2;
+/// Are you alive, and are your windows as they should be?
+const CHECK: u32 = WM_APP + 3;
 
 pub fn push(e: Ev) {
     QUEUE.with_borrow_mut(|q| {
@@ -209,6 +216,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             }
             // ABN_FULLSCREENAPP and friends: look at the windows again.
             STRIP => push(Ev::Shell(4, 0)),
+            CHECK => mend(),
             _ if m == shell && shell != 0 => push(Ev::Shell(w.0 as u32, l.0)),
             _ if m == explorer && explorer != 0 => push(Ev::Explorer),
             _ if m == call && call != 0 => push(Ev::Call(if w.0 == Call::Quit as usize { Call::Quit } else { Call::Show })),
@@ -267,6 +275,7 @@ pub fn host() -> Result<isize> {
         // Another instance may run without our rights, or with more.
         let _ = ChangeWindowMessageFilterEx(h, call_message(), MSGFLT_ALLOW, None);
         qvooth_platform::clipboard::watch(id(h));
+        watch_over(id(h));
         Ok(id(h))
     }
 }
@@ -304,6 +313,12 @@ pub fn region(input: isize, boxes: &[(i32, i32, i32, i32, i32)]) {
     }
 }
 pub fn visible(h: isize, on: bool) {
+    WANTED.with_borrow_mut(|w| {
+        w.retain(|x| *x != h);
+        if on {
+            w.push(h);
+        }
+    });
     unsafe {
         let _ = ShowWindow(hwnd(h), if on { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
@@ -314,9 +329,61 @@ pub fn raise(h: isize) {
     }
 }
 pub fn destroy(h: isize) {
+    WANTED.with_borrow_mut(|w| w.retain(|x| *x != h));
     unsafe {
         let _ = DestroyWindow(hwnd(h));
     }
+}
+/// Puts right what something else has done to a window of the bar: hidden, disabled, minimized
+/// or destroyed, it would leave the bar looking dead.
+fn mend() {
+    // A copy, because showing a window sends messages that come back here.
+    let wanted = WANTED.with_borrow(|w| w.clone());
+    for id in wanted {
+        let h = hwnd(id);
+        unsafe {
+            if !IsWindow(Some(h)).as_bool() {
+                WANTED.with_borrow_mut(|w| w.retain(|x| *x != id));
+                push(Ev::Broken);
+                continue;
+            }
+            if !IsWindowEnabled(h).as_bool() {
+                let _ = EnableWindow(h, true);
+            }
+            if IsIconic(h).as_bool() || !IsWindowVisible(h).as_bool() {
+                let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+            }
+        }
+    }
+}
+
+/// How often the bar is looked at, how long it has to answer, and after how many silences
+/// in a row it counts as stuck.
+const EVERY: Duration = Duration::from_secs(5);
+const ANSWER: u32 = 5000;
+const SILENCES: u32 = 4;
+
+/// A thread that keeps asking the bar whether it is alive. A stuck one ends as after a crash,
+/// and the guard starts it again.
+fn watch_over(host: isize) {
+    qvooth_platform::util::thread("watchdog", move || {
+        let mut silent = 0;
+        loop {
+            std::thread::sleep(EVERY);
+            let mut reply = 0;
+            let answered = unsafe { SendMessageTimeoutW(hwnd(host), CHECK, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, ANSWER, Some(&mut reply)) };
+            silent = if answered.0 != 0 { 0 } else { silent + 1 };
+            // The window goes away only when the program is ending.
+            if !unsafe { IsWindow(Some(hwnd(host))) }.as_bool() {
+                return;
+            }
+            if silent >= SILENCES {
+                let text = format!("{} {}\nThe bar stopped answering and was started again.\n", qvooth_core::APP, env!("CARGO_PKG_VERSION"));
+                let _ = std::fs::write(qvooth_platform::util::data_dir().join("crash.txt"), text);
+                std::process::exit(crate::guard::PANIC as i32);
+            }
+        }
+    });
 }
 /// Make the thread that owns a window look at the list of events.
 pub fn nudge(h: isize) {

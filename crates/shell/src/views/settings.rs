@@ -536,6 +536,12 @@ fn downloading(l: &mut List) {
     l.choose(tr("Downloads at once"), "", &some(&[(tr("No limit"), 0), ("1", 1), ("3", 3), ("5", 5)], p.at_once.into(), |v| Pref::AtOnce(v as u32)));
     l.choose(tr("Connections per file"), "", &some(&[("4", 4), ("8", 8), ("16", 16), ("32", 32)], p.connections.into(), |v| Pref::Connections(v as u8)));
     l.choose(tr("Speed limit, MB/s"), "", &some(&[(tr("No limit"), 0), ("1", 1 << 20), ("5", 5 << 20), ("10", 10 << 20)], p.limit, Pref::Limit));
+    l.section(tr("Queue timetable"));
+    let hours = |list: &[u8], now: Option<u8>, off: &str, f: fn(Option<u8>) -> Pref| {
+        std::iter::once(None).chain(list.iter().copied().map(Some)).map(|h| (h.map_or_else(|| off.to_string(), |h| format!("{h:02}:00")), h == now, Act::Pref(f(h)))).collect::<Vec<_>>()
+    };
+    l.choose(tr("Start the queue at"), tr("What was put off with “Later”"), &hours(&[0, 2, 23], p.start, tr("Off"), Pref::Start));
+    l.choose(tr("Stop it at"), "", &hours(&[7, 9, 18], p.stop, tr("Never"), Pref::Stop));
     l.section(tr("Other"));
     flip(l, tr("Carry on with unfinished downloads at start"), "", p.resume, Pref::Resume);
     flip(l, tr("Notify about downloads"), "", p.notify, Pref::Notify);

@@ -57,11 +57,14 @@ Battery levels of wireless devices are read by code from
 - The Prism browser extension hands its downloads to Qvooth, magnet links and torrent files too.
 - A click on a finished download opens the file; a button beside it shows it in its folder.
 - Settings have a page of their own for it: start without asking, the folder, how many at once, connections, a speed limit.
-- Not in the panel yet: videos from video sites, all links of a page at once, queues and schedules.
+- A video page (YouTube and others): paste the link and pick the quality or just the sound. The first time, the engine fetches yt-dlp and ffmpeg.
+- Several links at once, a pattern like `file[01-20].zip`, or all links of a page sent by the browser extension.
+- "Later" puts a download into a queue, which can start and stop by itself at a set hour.
 - If Prism itself is installed, it keeps doing the downloading.
 
 **Setup**
 - One single `exe`: name it `Qvooth-Setup-<version>.exe` and a double click installs it. No administrator rights needed.
+- A bar that stops answering, or whose window something has hidden, puts itself right.
 - Updates come from this repository: the app looks for a new release, installs it with one click and keeps your settings and islands.
 - A pushed tag `vX.Y.Z` builds and publishes the release by GitHub Actions.
 

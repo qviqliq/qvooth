@@ -233,13 +233,59 @@ fn downloads(ui: &mut Ui, mut a: Rect) {
     let mut top = a.cut_top(36.0);
     a.cut_top(10.0);
     ui.button(top.cut_right(96.0), None, tr("Get file"), Kind::Primary, Act::Submit(Field::Download));
+    top.cut_right(6.0);
+    ui.button(top.cut_right(80.0), None, tr("Later"), Kind::Normal, Act::Download(Download::Later, String::new()));
     top.cut_right(8.0);
     ui.field(top, Field::Download, tr("Paste a link"), Some(g::DOWNLOAD), 13.0);
-    if st.downloads.is_empty() {
+    if let Some(o) = &st.offer {
+        offer(ui, &mut a, o);
+    }
+    if st.downloads.iter().any(|d| d.queued) {
+        let r = a.cut_top(30.0);
+        ui.button(r, None, tr("Start the queue now"), Kind::Normal, Act::Download(Download::StartQueue, String::new()));
+        a.cut_top(8.0);
+    }
+    if st.downloads.is_empty() && st.offer.is_none() {
         ui.empty(a, g::DOWNLOAD, tr("Nothing has been downloaded yet"), "");
     } else {
         ui.out.body = Some((a, st.downloads.len() as f32 * ROW));
     }
+}
+
+/// What has more than one way to be downloaded, with a button for each.
+fn offer(ui: &mut Ui, a: &mut Rect, o: &qvooth_downloads::Offer) {
+    use qvooth_downloads::Kind as K;
+    let c = ui.c;
+    let act = |what| Act::Download(what, o.id.clone());
+    let mut head = a.cut_top(30.0);
+    ui.icon_button(head.cut_right(30.0), g::CLOSE, tr("Cancel"), act(Download::Drop));
+    ui.text(&o.title, head.inset(4.0, 0.0), 13.0, 600, c.text);
+    let note = match (&o.error, o.kind) {
+        (Some(e), _) => e.clone(),
+        (None, K::Links) => format!("{}: {}", tr("Links"), o.count),
+        (None, _) if o.choices.is_empty() => tr("Reading the page… The first time takes longer").into(),
+        (None, K::Playlist) => format!("{}: {}", tr("Videos in the list"), o.count),
+        (None, K::Video) => tr("Choose the quality").into(),
+    };
+    ui.text(&note, a.cut_top(18.0).inset(4.0, 0.0), 11.5, 400, if o.error.is_some() { c.warn } else { c.dim });
+    a.cut_top(4.0);
+    if o.error.is_some() {
+    } else if o.kind == K::Links {
+        let cells: Vec<Rect> = a.cut_top(32.0).columns(2, 8.0).into_iter().collect();
+        ui.button(cells[0], None, tr("Download all"), Kind::Primary, act(Download::Pick(0, false)));
+        ui.button(cells[1], None, tr("Later"), Kind::Normal, act(Download::Pick(0, true)));
+    } else if !o.choices.is_empty() {
+        for (row, names) in o.choices.chunks(2).enumerate() {
+            let cells = a.cut_top(32.0).columns(2, 8.0);
+            for (i, (label, cell)) in names.iter().zip(cells).enumerate() {
+                let n = row * 2 + i;
+                ui.button(cell, None, label, if n == 0 { Kind::Primary } else { Kind::Normal }, act(Download::Pick(n as u8, false)));
+            }
+            a.cut_top(6.0);
+        }
+        ui.button(a.cut_top(30.0), None, tr("Best, later"), Kind::Normal, act(Download::Pick(0, true)));
+    }
+    a.cut_top(10.0);
 }
 
 const ROW: f32 = 56.0;
@@ -272,6 +318,7 @@ fn download(ui: &mut Ui, r: Rect, d: &qvooth_downloads::Row) {
     let note = match d.state {
         S::Asking => d.size.map(size).unwrap_or_default(),
         S::Running => format!("{}{} · {}/{}", done.map_or(size(d.done), |p| format!("{}%", (p * 100.0) as u32)), d.size.map_or(String::new(), |s| format!(" / {}", size(s))), size(d.speed), tr("s")),
+        S::Waiting | S::Paused if d.queued => tr("In the queue").into(),
         S::Waiting => tr("Waiting").into(),
         S::Paused => format!("{} · {}", tr("Paused"), size(d.done)),
         S::Done => format!("{} · {}", tr("Done"), size(d.done)),

@@ -146,6 +146,13 @@ pub type Change = Rc<dyn Fn(&mut Config)>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Download {
+    /// An offer is taken in the quality of this number: now, or from the queue.
+    Pick(u8, bool),
+    Drop,
+    /// What waits in the queue starts now.
+    StartQueue,
+    /// The pasted link goes into the queue.
+    Later,
     Pause,
     Resume,
     Remove,
@@ -433,6 +440,7 @@ pub struct State {
     /// Wireless devices; `None` before the first reading, `Some(None)` when it failed.
     pub devices: Option<Option<Vec<qvooth_core::devices::Device>>>,
     pub downloads: Vec<qvooth_downloads::Row>,
+    pub offer: Option<qvooth_downloads::Offer>,
     pub prefs: Option<qvooth_downloads::Prefs>,
     /// The set of cursors being fetched, and why the last one did not arrive.
     pub cursor_busy: Option<&'static str>,
@@ -486,6 +494,7 @@ impl State {
             user: String::new(),
             apps: vec![],
             downloads: vec![],
+            offer: None,
             prefs: None,
             cursor_busy: None,
             cursor_error: None,

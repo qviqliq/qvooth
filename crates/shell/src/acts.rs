@@ -366,9 +366,21 @@ impl App {
             }
             Act::Set(f) => self.set(|c| f(c)),
             Act::ShowDesktop => self.show_desktop(),
+            Act::Download(Download::Later, _) => {
+                let text = self.st.draft(Field::Download).trim().to_string();
+                if !text.is_empty() && self.fetch(&text, true) {
+                    self.st.drafts.remove(&Field::Download);
+                }
+                self.dirty |= topic::DOWNLOADS | topic::VIEW;
+            }
             Act::Download(what, id) => {
+                let mut said = Ok(());
                 if let Some(d) = &self.downloads {
                     match what {
+                        Download::Pick(n, later) => (self.st.offer, said) = d.take(&id, n.into(), later),
+                        Download::Drop => self.st.offer = d.refuse(&id),
+                        Download::StartQueue => d.start_queue(),
+                        Download::Later => {}
                         Download::Pause => d.pause(&id),
                         Download::Resume => d.resume(&id),
                         Download::Remove => d.remove(&id),
@@ -376,6 +388,10 @@ impl App {
                         Download::Refuse => d.answer(&id, false),
                     }
                 }
+                if let Err(e) = said {
+                    self.say(tr("That did not work"), &e);
+                }
+                self.dirty |= topic::DOWNLOADS;
             }
             Act::Pref(p) => self.prefer(p),
             Act::Cursors(id) => self.cursors(&id),
@@ -560,14 +576,8 @@ impl App {
                 self.dirty |= topic::VIEW;
             }
             Field::Download => {
-                let web = ["https://", "http://", "ftp://", "magnet:"].iter().any(|p| text.starts_with(p));
-                match &self.downloads {
-                    Some(d) if web => match d.add(&text) {
-                        Ok(()) => clear(self),
-                        Err(e) => self.say(tr("That did not work"), &e),
-                    },
-                    Some(_) => self.say(tr("Paste the address of a file"), ""),
-                    None => {}
+                if self.fetch(&text, false) {
+                    clear(self);
                 }
             }
             Field::Town => {

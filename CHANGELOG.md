@@ -6,6 +6,44 @@ those who use Qvooth: what they will notice, in plain words.
 English is what GitHub shows. The same in another language goes into a comment, which GitHub hides and the program reads: a line
 `<!-- ru -->` (or `pl`), a line `<!--`, the text, and a line `<!-- end -->`.
 
+## 1.16.0
+
+### New
+
+- Videos from sites: paste the link in Downloads and pick the quality, or only the sound. The first video takes longer, the tools for it are fetched then.
+- Many links at once: paste several, a pattern like file[01-20].zip, or send all links of a page from the browser extension.
+- A download queue: the “Later” button, a button to start it, and hours to start and stop it in Settings → Downloads.
+
+### Better
+
+- A bar that has stopped answering is started again by itself, and a hidden or disabled window of it comes back.
+
+<!-- ru -->
+<!--
+### Новое
+
+- Видео с сайтов: вставьте ссылку в «Загрузках» и выберите качество или только звук. Первое видео дольше: тогда скачиваются инструменты для него.
+- Много ссылок сразу: вставьте несколько, шаблон вроде file[01-20].zip или отправьте все ссылки страницы из расширения браузера.
+- Очередь загрузок: кнопка «Позже», кнопка запуска очереди и часы запуска и остановки в «Настройки → Загрузки».
+
+### Лучше
+
+- Панель, переставшая отвечать, сама перезапускается, а скрытое или выключенное её окно возвращается.
+<!-- end -->
+
+<!-- pl -->
+<!--
+### Nowości
+
+- Filmy ze stron: wklej link w „Pobrane” i wybierz jakość albo sam dźwięk. Pierwszy film trwa dłużej, wtedy pobierane są narzędzia.
+- Wiele linków naraz: wklej kilka, wzór typu file[01-20].zip albo wyślij wszystkie linki strony z rozszerzenia przeglądarki.
+- Kolejka pobierania: przycisk „Później”, przycisk uruchomienia i godziny startu i zatrzymania w „Ustawienia → Pobieranie”.
+
+### Lepiej
+
+- Pasek, który przestał reagować, sam się uruchamia ponownie, a jego ukryte lub wyłączone okno wraca.
+<!-- end -->
+
 ## 1.15.2
 
 ### Fixed

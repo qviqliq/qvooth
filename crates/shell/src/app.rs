@@ -697,6 +697,7 @@ impl App {
                 self.after(Tick::Display, 400);
             }
             Ev::Display => self.after(Tick::Display, 400),
+            Ev::Broken => self.start_over(),
             Ev::Resumed => {
                 self.after(Tick::Display, 800);
                 self.after(Tick::Minute, 0);
@@ -1663,6 +1664,22 @@ impl App {
             self.say(tr("That did not work"), &e);
         }
     }
+    /// Hands pasted text to the downloader. `true` when it was taken.
+    pub fn fetch(&mut self, text: &str, later: bool) -> bool {
+        let web = ["https://", "http://", "ftp://", "magnet:"].iter().any(|p| text.starts_with(p));
+        let Some(d) = &self.downloads else { return false };
+        if !web {
+            self.say(tr("Paste the address of a file"), "");
+            return false;
+        }
+        match d.add(text, later) {
+            Ok(()) => true,
+            Err(e) => {
+                self.say(tr("That did not work"), &e);
+                false
+            }
+        }
+    }
     fn downloaded(&mut self, c: qvooth_downloads::Change) {
         use qvooth_downloads::Change;
         match c {
@@ -1674,13 +1691,13 @@ impl App {
             Change::Started(name) => self.say(tr("Download started"), &name),
             Change::Finished(name) => self.say(tr("Downloaded"), &name),
             Change::Failed(name) => self.say(tr("Download failed"), &name),
-            Change::Unsupported(what) => {
-                let what = match what {
-                    qvooth_downloads::Asked::Video => tr("Videos from sites cannot be downloaded yet"),
-                    qvooth_downloads::Asked::Links => tr("All links of a page cannot be downloaded at once yet"),
-                    qvooth_downloads::Asked::Model => tr("Models cannot be downloaded yet"),
-                };
-                self.say(tr("Downloads"), what);
+            Change::Unsupported => self.say(tr("Downloads"), tr("Models cannot be downloaded yet")),
+            Change::Offer(offer, new) => {
+                self.st.offer = offer;
+                self.dirty |= topic::DOWNLOADS;
+                if new {
+                    self.open(What::Quick(Quick::Downloads), None, None);
+                }
             }
         }
     }

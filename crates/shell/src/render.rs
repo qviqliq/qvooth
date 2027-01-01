@@ -169,7 +169,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "wifi" => What::Quick(Quick::Wifi),
         "downloads" => {
             use qvooth_downloads::{Row, State as S};
-            let row = |name: &str, state: S, done: u64, size: u64, speed: u64| Row { id: name.into(), name: name.into(), state, done, size: Some(size), speed, path: Default::default() };
+            let row = |name: &str, state: S, done: u64, size: u64, speed: u64| Row { id: name.into(), name: name.into(), state, done, size: Some(size), speed, path: Default::default(), queued: false };
             st.downloads = vec![
                 row("ubuntu-26.04-desktop-amd64.iso", S::Asking, 0, 6_114_000_000, 0),
                 row("DaVinci_Resolve_Windows.zip", S::Running, 1_900_000_000, 3_200_000_000, 48_000_000),
@@ -192,7 +192,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "welcome2" => What::Welcome(2),
         _ => match name.split_once('-') {
             Some(("settings", p)) => {
-                st.prefs = Some(qvooth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true });
+                st.prefs = Some(qvooth_downloads::Prefs { capture: true, ask: false, folder: r"C:\Users\You\Downloads".into(), sort: true, at_once: 3, connections: 8, limit: 0, resume: false, notify: true, start: None, stop: None });
                 st.cursor_pictures = crate::views::settings::cursor_pictures();
                 What::Settings(page(p)?)
             }
