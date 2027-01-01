@@ -171,11 +171,18 @@ impl List<'_, '_, '_> {
         const TILE: f32 = 166.0;
         let w = self.ui.p.measure(label, 13.0, 600) + 32.0;
         let Some(q) = self.row(title, sub, TILE + 10.0 + w) else { return };
-        if let Some((_, picture)) = self.ui.st.cursor_pictures.iter().find(|p| p.0 == id) {
+        if let Some(picture) = self.ui.st.cursor_pictures.iter().find(|p| p.id == id) {
             let tile = rect(q.right() - w - 10.0 - TILE, q.cy() - 20.0, TILE, 40.0);
             // Neither black nor white cursors are lost on grey.
             self.ui.p.fill(tile, 11.0, qvooth_core::color::rgb(0x8d93a1));
-            self.ui.p.image(picture, tile.center(160.0, 32.0), 0.0, 1.0);
+            let strip = tile.center(160.0, 32.0);
+            self.ui.p.image(&picture.strip, strip, 0.0, 1.0);
+            if !picture.frames.is_empty() {
+                static SINCE: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+                let frame = SINCE.get_or_init(std::time::Instant::now).elapsed().as_millis() / picture.ms.max(1) as u128;
+                let at = rect(strip.x + 32.0 * qvooth_platform::cursors::WAITS as f32, strip.y, 32.0, 32.0);
+                self.ui.p.image(&picture.frames[frame as usize % picture.frames.len()], at, 0.0, 1.0);
+            }
         }
         self.ui.button(rect(q.right() - w, q.cy() - 16.0, w, 32.0), None, label, Kind::Normal, act).detail = title.into();
     }
@@ -555,11 +562,14 @@ fn animating(l: &mut List) {
 }
 
 /// Read once when the settings are opened.
-pub fn cursor_pictures() -> Vec<(&'static str, Rc<qvooth_compose::Bitmap>)> {
-    use qvooth_platform::cursors;
-    let own = cursors::own_preview(&qvooth_platform::util::data_dir().join("cursors")).map(|p| ("", p));
-    let sets = cursors::SETS.iter().filter_map(|s| cursors::preview(s.id).map(|p| (s.id, p)));
-    own.into_iter().chain(sets).map(|(id, p)| (id, qvooth_compose::Bitmap::new(p.w, p.h, p.bgra))).collect()
+pub fn cursor_pictures() -> Vec<CursorPicture> {
+    use qvooth_platform::cursors::{self, CUSTOM, SETS};
+    let root = qvooth_platform::util::data_dir().join("cursors");
+    let own = cursors::own_preview(&root).map(|p| ("", p));
+    let brought = cursors::custom_preview(&root).map(|p| (CUSTOM, p));
+    let sets = SETS.iter().filter_map(|s| cursors::preview(s.id).map(|p| (s.id, p)));
+    let bitmap = |p: qvooth_platform::image::Pixels| qvooth_compose::Bitmap::new(p.w, p.h, p.bgra);
+    own.into_iter().chain(brought).chain(sets).map(|(id, p)| CursorPicture { id, strip: bitmap(p.strip), frames: p.frames.into_iter().map(bitmap).collect(), ms: p.ms }).collect()
 }
 
 fn pointing(l: &mut List) {
@@ -578,6 +588,13 @@ fn pointing(l: &mut List) {
     }
     let own = qvooth_platform::cursors::own_name(&root);
     chosen(l, tr("My cursor"), &own, "", true);
+    l.section(tr("Your set"));
+    if qvooth_platform::cursors::have(&root, qvooth_platform::cursors::CUSTOM) {
+        let name = qvooth_platform::cursors::custom_name(&root);
+        chosen(l, tr("Your set"), &name, qvooth_platform::cursors::CUSTOM, true);
+    }
+    l.button(tr("From a folder"), tr("A folder with .cur and .ani files"), tr("Choose"), Act::CursorsFrom(true));
+    l.button(tr("From an archive"), tr("A zip, 7z or rar file with cursors"), tr("Choose"), Act::CursorsFrom(false));
     l.section(tr("Sets"));
     for s in &qvooth_platform::cursors::SETS {
         if st.cursor_busy == Some(s.id) {

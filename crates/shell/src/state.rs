@@ -224,6 +224,8 @@ pub enum Act {
     Pref(qvooth_downloads::Pref),
     /// Use a set of cursors; empty: the ones from before.
     Cursors(String),
+    /// Bring one's own cursors: from a folder, else from an archive.
+    CursorsFrom(bool),
     PickFolder,
     Wallpaper(String),
     ScreenDay(i64),
@@ -354,6 +356,13 @@ pub enum Pill {
     Idle,
 }
 
+/// A set of cursors as the settings show it.
+pub struct CursorPicture {
+    pub id: &'static str,
+    pub strip: Rc<Bitmap>,
+    pub frames: Vec<Rc<Bitmap>>,
+    pub ms: u32,
+}
 pub struct State {
     pub cfg: Config,
     pub look: os::util::SystemLook,
@@ -429,7 +438,7 @@ pub struct State {
     pub cursor_busy: Option<&'static str>,
     pub cursor_error: Option<String>,
     /// A picture of each set; under the empty name, of the user's own cursors.
-    pub cursor_pictures: Vec<(&'static str, Rc<Bitmap>)>,
+    pub cursor_pictures: Vec<CursorPicture>,
     /// Why there is no downloading here.
     pub no_downloads: Option<String>,
     /// Devices already said to be low.

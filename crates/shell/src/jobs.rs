@@ -554,3 +554,13 @@ pub fn cursors(link: &Link, set: &'static qvooth_platform::cursors::Set) {
         link.send(Msg::Cursors(set.id, done));
     });
 }
+
+/// Ask for a folder or an archive, and take the cursors out of it.
+pub fn choose_cursors(link: &Link, folder: bool) {
+    let link = link.clone();
+    qvooth_platform::util::thread("own cursors", move || {
+        let Some(from) = (if folder { crate::pick::folder() } else { crate::pick::archive() }) else { return };
+        let root = qvooth_platform::util::data_dir().join("cursors");
+        link.send(Msg::Cursors(qvooth_platform::cursors::CUSTOM, qvooth_platform::cursors::import(&root, from.as_ref())));
+    });
+}

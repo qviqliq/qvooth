@@ -44,6 +44,8 @@ pub enum Tick {
     /// Is anything covering a screen?
     Look,
     Cover,
+    /// The waiting cursors on the settings page turn.
+    Cursor,
     Tip,
     /// The pointer left a preview.
     Unhover,
@@ -555,6 +557,12 @@ impl App {
                 self.after(Tick::Look, 2000);
             }
             Tick::Cover => taskbar::cover(),
+            Tick::Cursor => {
+                if self.shown.panel.as_ref().is_some_and(|p| p.what == What::Settings(Page::Cursors)) {
+                    self.dirty |= topic::VIEW;
+                    self.after(Tick::Cursor, 90);
+                }
+            }
             Tick::Tip => self.show_tip(),
             Tick::Unhover => {
                 if self.soft {
@@ -962,6 +970,10 @@ impl App {
                     Err(e) => self.st.cursor_error = Some(e),
                 }
                 self.dirty |= topic::VIEW;
+                // The dialog had the settings closed.
+                if id == qvooth_platform::cursors::CUSTOM {
+                    self.open(What::Settings(Page::Cursors), None, None);
+                }
             }
             Msg::Weather(w) => match w {
                 Some(w) => {
@@ -1529,6 +1541,7 @@ impl App {
                     self.st.drafts.insert(Field::Island(g as u8), TextBox::new(t));
                 }
                 self.st.cursor_pictures = crate::views::settings::cursor_pictures();
+                self.later(Tick::Cursor, 90);
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
             }
@@ -1782,6 +1795,9 @@ impl App {
                 self.st.timer = Some(Timer { total: t.total, ends: Instant::now() + left, paused: t.paused.then_some(left), focus: t.focus });
             }
         }
+        if !self.run.trial && !self.run.hands_off {
+            crate::install::sweep();
+        }
         let was = self.memory.clone();
         let own = Version::own();
         let news = self.memory.begin(own);
@@ -1989,12 +2005,14 @@ impl App {
     }
     /// Use a set of cursors, fetching it first if it is not here; empty: the ones from before.
     pub fn cursors(&mut self, id: &str) {
+        use qvooth_platform::cursors::{self, CUSTOM};
         if self.run.trial || self.run.hands_off || self.st.cursor_busy.is_some() {
             return;
         }
         self.st.cursor_error = None;
         let root = util::data_dir().join("cursors");
         match qvooth_platform::cursors::set(id) {
+            None if id == CUSTOM && cursors::have(&root, CUSTOM) => self.use_cursors(CUSTOM),
             None => {
                 qvooth_platform::cursors::restore(&root);
                 self.set(|c| c.look.cursors.clear());

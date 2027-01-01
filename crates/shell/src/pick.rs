@@ -129,3 +129,16 @@ pub fn colour(link: &Link) {
         STATE.store(IDLE, SeqCst);
     });
 }
+
+/// An archive with cursors in it. Blocks, so call it on its own thread.
+pub fn archive() -> Option<String> {
+    unsafe {
+        CoUninitialize();
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL).ok()?;
+        let name = HSTRING::from(tr("Archive"));
+        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: w!("*.zip;*.7z;*.rar") }]).ok()?;
+        d.Show(None).ok()?;
+        d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(qvooth_platform::util::take)
+    }
+}

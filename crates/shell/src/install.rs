@@ -158,14 +158,42 @@ fn adopt_from(&[name, host, message, stem]: &[&str; 4]) -> Done {
     util::reg_delete_tree(HKEY_CURRENT_USER, &format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{name}"));
     let _ = std::fs::remove_file(folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs").join(format!("{name}.lnk")));
     // A browser may still run a copy to talk to; then the file stays until the next install.
-    for end in ["exe", "old.exe", "new.exe"] {
-        let _ = std::fs::remove_file(program.join(format!("{stem}.{end}")));
+    if !remove_program(&program, stem) {
+        // Noted, for a later start to try again.
+        let _ = std::fs::write(new.join(LEFT).with_extension(stem), "");
     }
-    let _ = std::fs::remove_dir(&program);
     if started {
         start_with_windows(true, &home().join("qvooth.exe"))?;
     }
     Ok(())
+}
+
+/// Marks, in the data folder, an old program that could not be deleted yet.
+const LEFT: &str = "left-over";
+
+/// Delete the files of an old copy. Whether nothing of them is left.
+fn remove_program(folder: &Path, stem: &str) -> bool {
+    let names = ["exe", "old.exe", "new.exe"].map(|end| folder.join(format!("{stem}.{end}")));
+    for f in &names {
+        let _ = std::fs::remove_file(f);
+    }
+    let _ = std::fs::remove_dir(folder);
+    !names.iter().any(|f| f.exists())
+}
+
+/// At each start: what was still in use when a newer name was installed goes now. Nothing is stopped.
+/// `Qvoosth` was only ever this program; `Smooth` is also the one it grew from, so it is touched only
+/// where installing noted that a copy was left behind.
+pub fn sweep() {
+    if exe() != home().join("qvooth.exe") {
+        return;
+    }
+    for [name, _, _, stem] in BEFORE {
+        let note = util::data_dir().join(LEFT).with_extension(stem);
+        if (name == "Qvoosth" || note.exists()) && remove_program(&folder("LOCALAPPDATA", r"Programs").join(name), stem) {
+            let _ = std::fs::remove_file(note);
+        }
+    }
 }
 
 /// Ask a copy under an old name to leave, and wait until it has.

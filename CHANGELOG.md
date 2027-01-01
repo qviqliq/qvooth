@@ -6,6 +6,39 @@ those who use Qvooth: what they will notice, in plain words.
 English comes first. After a line `<!-- ru -->` or `<!-- pl -->` the same follows in that language, and the program shows the part
 in the language it runs in.
 
+## 1.14.0
+
+### New
+
+- Settings → Cursors: your own set from a folder or a zip archive.
+
+### Better
+
+- The waiting cursor turns in the previews.
+- What an older name of the program left behind is removed once it is no longer in use.
+
+<!-- ru -->
+
+### Новое
+
+- Настройки → Курсоры: свой набор из папки или zip-архива.
+
+### Лучше
+
+- Курсор ожидания в предпросмотре крутится.
+- Остатки программы под старыми названиями удаляются, когда они больше не заняты.
+
+<!-- pl -->
+
+### Nowości
+
+- Ustawienia → Kursory: własny zestaw z folderu lub archiwum zip.
+
+### Lepiej
+
+- Kursor oczekiwania na podglądzie się obraca.
+- Pozostałości po starych nazwach programu są usuwane, gdy nie są już używane.
+
 ## 1.13.0
 
 ### New

@@ -373,6 +373,13 @@ impl App {
             }
             Act::Pref(p) => self.prefer(p),
             Act::Cursors(id) => self.cursors(&id),
+            Act::CursorsFrom(folder) => {
+                if !self.run.trial && !self.run.hands_off && self.st.cursor_busy.is_none() {
+                    self.st.cursor_error = None;
+                    self.close(false);
+                    jobs::choose_cursors(&self.link, folder);
+                }
+            }
             Act::PickFolder => {
                 self.close(false);
                 jobs::choose_folder(&self.link);
