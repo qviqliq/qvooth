@@ -219,6 +219,13 @@ mod tests {
             assert_eq!(in_language(&all, other), [Note::Head("New".into()), Note::Item("One".into())], "{other}");
         }
     }
+    /// As the releases have it: GitHub shows what is outside the comments, English, and nothing else.
+    #[test]
+    fn translations_in_comments() {
+        let all = notes("- One\n\n<!-- ru -->\n<!--\n- Один\n<!-- end -->\n");
+        assert_eq!(in_language(&all, "ru"), [Note::Item("Один".into())]);
+        assert_eq!(in_language(&all, "en"), [Note::Item("One".into())]);
+    }
     #[test]
     fn told_once() {
         let mut m = Memory::default();

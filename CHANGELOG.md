@@ -3,8 +3,8 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Qvooth: what they will notice, in plain words.
 
-English comes first. After a line `<!-- ru -->` or `<!-- pl -->` the same follows in that language, and the program shows the part
-in the language it runs in.
+English is what GitHub shows. The same in another language goes into a comment, which GitHub hides and the program reads: a line
+`<!-- ru -->` (or `pl`), a line `<!--`, the text, and a line `<!-- end -->`.
 
 ## 1.14.0
 
@@ -18,7 +18,7 @@ in the language it runs in.
 - What an older name of the program left behind is removed once it is no longer in use.
 
 <!-- ru -->
-
+<!--
 ### Новое
 
 - Настройки → Курсоры: свой набор из папки или zip-архива.
@@ -27,9 +27,10 @@ in the language it runs in.
 
 - Курсор ожидания в предпросмотре крутится.
 - Остатки программы под старыми названиями удаляются, когда они больше не заняты.
+<!-- end -->
 
 <!-- pl -->
-
+<!--
 ### Nowości
 
 - Ustawienia → Kursory: własny zestaw z folderu lub archiwum zip.
@@ -38,6 +39,7 @@ in the language it runs in.
 
 - Kursor oczekiwania na podglądzie się obraca.
 - Pozostałości po starych nazwach programu są usuwane, gdy nie są już używane.
+<!-- end -->
 
 ## 1.13.0
 
@@ -54,7 +56,7 @@ in the language it runs in.
 - A program that had hidden its window, Discord for one, comes back to the bar when it shows the window again.
 
 <!-- ru -->
-
+<!--
 ### Новое
 
 - Настройки → Курсоры: десять наборов курсоров с картинками. Ваш курсор возвращается одним нажатием.
@@ -66,9 +68,10 @@ in the language it runs in.
 ### Исправлено
 
 - Программа, прятавшая своё окно (например Discord), снова появляется на панели, когда показывает его.
+<!-- end -->
 
 <!-- pl -->
-
+<!--
 ### Nowości
 
 - Ustawienia → Kursory: dziesięć zestawów kursorów z podglądem. Własny kursor wraca jednym kliknięciem.
@@ -80,6 +83,7 @@ in the language it runs in.
 ### Naprawione
 
 - Program, który ukrył swoje okno (np. Discord), wraca na pasek, gdy znów je pokaże.
+<!-- end -->
 
 ## 1.10.0
 
